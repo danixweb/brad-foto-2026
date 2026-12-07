@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bradul foto 2026</title>
+<meta name="description" content="Brad de Crăciun cu rame foto: adaugă poze, decupează-le și salvează ca PDF.">
+<meta name="theme-color" content="#2a1214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brad foto">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#1a0a0b;--panel:#2a1214;--line:#4a2226;--txt:#f5e6dc;--muted:#c9a9a0;--gold:#e9c46a;--red:#c3151d}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{font:600 15px/1 system-ui,sans-serif;margin:0 6px 0 0;color:var(--gold);white-space:nowrap}
+  header label,.grp{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+  input[type=text],select{background:#1b0c0d;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font:inherit}
+  input[type=text]{width:100px}
+  #msg{width:170px}
+  button{background:#3a1a1d;border:1px solid #5a2a2f;color:var(--txt);border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer;white-space:nowrap}
+  button:hover{background:#4a2226}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{background:var(--red);border-color:#e2373f;font-weight:600}
+  button.primary:hover{background:#d81e27}
+  button.active{background:#6b2a30;border-color:var(--gold);color:#fff}
+  button.sq{padding:5px 0;width:30px;font-weight:700}
+  #tiers{min-width:18px;text-align:center;color:var(--txt);font-weight:600}
+  .spacer{flex:1}
+  #count{color:var(--muted);font-size:13px}
+  main{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:10px}
+  .stage{position:relative;flex:none;box-shadow:0 10px 40px rgba(0,0,0,.6);border-radius:6px;overflow:hidden}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #tree{touch-action:manipulation}
+  #snow{pointer-events:none}
+  #rowCtl{position:absolute;inset:0;pointer-events:none}
+  .rowctl{position:absolute;left:4px;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;background:rgba(30,8,9,.72);border:1px solid rgba(233,196,106,.55);border-radius:10px;padding:3px}
+  .rowctl button{width:26px;height:24px;padding:0;border-radius:6px;font-weight:700;line-height:1}
+  .rowctl span{font-size:12px;color:var(--gold);font-weight:700}
+  #menu{position:fixed;z-index:30;background:#24100f;border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;flex-direction:column;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  #menu button{background:none;border:0;text-align:left;padding:10px 10px;border-radius:7px}
+  #menu button:hover{background:#3a1a1d}
+  #menu button.danger{color:#ff8d8d}
+  #menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
+  .hidden{display:none!important}
+  #ghost{position:fixed;z-index:40;width:70px;height:96px;pointer-events:none;background:#140907 center/contain no-repeat;border:3px solid var(--gold);border-radius:6px;transform:translate(-50%,-50%);opacity:.9}
+  #banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:35;background:#3a1a1d;border:1px solid var(--gold);padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.show{opacity:.95}
+
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center}
+  /* Cameră */
+  .cam-box{width:min(900px,97vw);max-height:96dvh;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  #camVideo{width:100%;max-height:calc(96dvh - 64px);background:#000;object-fit:contain;display:block}
+  .cam-bar{display:flex;gap:8px;justify-content:center;padding:10px;flex-wrap:wrap}
+  /* Editor */
+  .ed-box{width:min(1150px,97vw);height:min(880px,96dvh);background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+  .ed-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+  .seg{display:flex}
+  .seg button{border-radius:0}
+  .seg button:first-child{border-radius:8px 0 0 8px}
+  .seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+  .ed-top label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .ed-main{flex:1;min-height:0;display:flex}
+  .ed-wrap{flex:1;min-width:0;position:relative;background:#111 repeating-conic-gradient(#1a1a1a 0 25%,#141414 0 50%) 0 0/22px 22px}
+  #edCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+  .ed-side{width:210px;padding:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted)}
+  #edPreview{width:144px;height:204px;border-radius:4px;box-shadow:0 0 0 6px #1f5a2a,0 0 0 10px #e6f2ef}
+  #edInfo{font-variant-numeric:tabular-nums;margin-top:8px}
+  .ed-hint{font-size:12px;text-align:center;line-height:1.4}
+  .ed-bottom{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px;border-top:1px solid var(--line)}
+  @media (max-width:720px){
+    header{gap:6px 8px;padding:6px 8px}
+    header h1{display:none}
+    button{padding:6px 9px}
+    input[type=text]{width:70px}#msg{width:120px}
+    .ed-main{flex-direction:column}
+    .ed-side{width:auto;border-left:0;border-top:1px solid var(--line);flex-direction:row;justify-content:center;padding:8px}
+    #edPreview{width:58px;height:82px;box-shadow:0 0 0 3px #1f5a2a,0 0 0 5px #e6f2ef}
+    .ed-hint{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Bradul foto</h1>
+  <label>Titlu <input type="text" id="title" value="2026" maxlength="14"></label>
+  <label>Mesaj <input type="text" id="msg" value="Crăciun fericit!" maxlength="48"></label>
+  <span class="grp">Etaje <button class="sq" id="tierMinus" title="Scoate ultimul etaj">−</button><span id="tiers">5</span><button class="sq" id="tierPlus" title="Adaugă un etaj">+</button></span>
+  <button id="btnRows" class="active" title="Arată/ascunde butoanele − / + de lângă fiecare rând">✎ Rânduri</button>
+  <label>Ramă <select id="frameStyle"><option value="pine">Crengi de brad și conuri</option><option value="tinsel">Beteală</option></select></label>
+  <span id="count"></span>
+  <span class="spacer"></span>
+  <button id="btnSnow" class="active" title="Ninsoare animată pe ecran (nu apare în fișierul salvat)">❄</button>
+  <label>PDF <select id="pdfFmt"><option value="a4">A4</option><option value="exact">Dimensiunea imaginii</option></select></label>
+  <button id="btnPNG">PNG</button>
+  <button id="btnPDF" class="primary">Salvează PDF</button>
+  <button id="btnClear" title="Șterge toate pozele">Golește</button>
+</header>
+<main id="main">
+  <div class="stage" id="stage">
+    <canvas id="tree" aria-label="Bradul cu rame foto. Apasă pe o ramă pentru a adăuga o poză."></canvas>
+    <canvas id="snow"></canvas>
+    <div id="rowCtl"></div>
+  </div>
+</main>
+
+<div id="menu" class="hidden">
+  <button data-act="gallery">🖼️ Alege din galerie</button>
+  <button data-act="camera">📷 Fă o poză cu camera</button>
+  <hr data-filled>
+  <button data-act="recrop" data-filled>✂️ Redecupează</button>
+  <button data-act="move" data-filled>↔️ Mută în altă ramă</button>
+  <button data-act="delete" data-filled class="danger">🗑️ Șterge poza</button>
+</div>
+<div id="ghost" class="hidden"></div>
+<div id="banner" class="hidden">Atinge rama în care vrei să muți poza · <a href="#" id="cancelMove" style="color:var(--gold)">anulează</a></div>
+<div id="toast"></div>
+
+<div id="camera" class="modal hidden" role="dialog" aria-modal="true" aria-label="Cameră foto">
+  <div class="cam-box">
+    <video id="camVideo" playsinline autoplay muted></video>
+    <div class="cam-bar">
+      <button id="camSwitch" class="hidden">🔄 Schimbă camera</button>
+      <button id="camShot" class="primary">📸 Fă poza</button>
+      <button id="camCancel">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<div id="editor" class="modal hidden" role="dialog" aria-modal="true" aria-label="Decupează poza">
+  <div class="ed-box">
+    <div class="ed-top">
+      <div class="seg">
+        <button data-shape="rect">▭ Dreptunghi</button>
+        <button data-shape="ellipse">⬭ Elipsă / cerc</button>
+      </div>
+      <button id="btnRatioFrame" title="Forma exactă a ramei">Proporția ramei</button>
+      <button id="btnRatio1" title="Pătrat sau cerc perfect">1:1</button>
+      <label title="Păstrează proporția când tragi de colțuri"><input type="checkbox" id="lockRatio"> Blochează proporția</label>
+      <button id="btnRotate" title="Rotește 90°">⟳ 90°</button>
+      <button id="btnAll" title="Selectează toată poza">Toată poza</button>
+      <label>Zoom <input type="range" id="zoom" min="0.5" max="8" step="0.01" value="1"></label>
+    </div>
+    <div class="ed-main">
+      <div class="ed-wrap" id="edWrap"><canvas id="edCanvas"></canvas></div>
+      <div class="ed-side">
+        <div>Previzualizare</div>
+        <canvas id="edPreview"></canvas>
+        <div id="edInfo"></div>
+        <div class="ed-hint">Trage de pătrățelele albe pentru a regla lățimea și înălțimea. Trage în interior ca să muți selecția, în afară ca să muți poza. Rotița mouse-ului sau ciupitul cu două degete face zoom.</div>
+      </div>
+    </div>
+    <div class="ed-bottom">
+      <button id="edCancel">Anulează</button>
+      <button id="edApply" class="primary">Aplică în ramă</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* ================= Stare și layout ================= */
+const W = 1000, H = 1720;
+const FW0 = 170, FH0 = 230, GAP0 = 10, RGAP0 = 12;   // ramă de bază (coordonate locale)
+const MAX_TIERS = 8, MAX_PER_ROW = 8;
+const AREA_TOP = 300, AREA_BOT = H - 215;
+const pinOf = () => state.frameStyle === 'pine' ? 17 : 13;      // spațiul interior până la poză
+const FRAME_RATIO = (FW0 - 34) / (FH0 - 34);
+
+const state = {
+  rows: [1, 2, 3, 4, 5],
+  slots: [],                 // slots[r][c] – se păstrează și pozele din rânduri restrânse
+  title: '2026', message: 'Crăciun fericit!', frameStyle: 'pine'
+};
+const getSlot = (r, c) => (state.slots[r] && state.slots[r][c]) || null;
+function setSlot(r, c, v) { (state.slots[r] = state.slots[r] || [])[c] = v; }
+
+let L = { k: 1, frames: [], top: AREA_TOP, bottom: AREA_BOT, rows: [] };
+function computeLayout() {
+  const rows = state.rows, R = rows.length, maxN = Math.max(...rows);
+  const k = Math.min(1.3,
+    960 / (maxN * FW0 + (maxN - 1) * GAP0),
+    (AREA_BOT - AREA_TOP) / (R * FH0 + (R - 1) * RGAP0));
+  const fw = FW0 * k, fh = FH0 * k, gap = GAP0 * k, rg = RGAP0 * k, treeH = R * fh + (R - 1) * rg;
+  const y0 = AREA_TOP + ((AREA_BOT - AREA_TOP) - treeH) * 0.35;
+  const frames = [];
+  rows.forEach((n, r) => {
+    const rw = n * fw + (n - 1) * gap, x0 = (W - rw) / 2, y = y0 + r * (fh + rg);
+    for (let c = 0; c < n; c++) frames.push({ x: x0 + c * (fw + gap), y, w: fw, h: fh, r, c });
+  });
+  L = { k, frames, top: y0, bottom: y0 + treeH, rows: rows.slice() };
+}
+
+function rng32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const scaleOf = ctx => ctx.getTransform().a;
+const rowFrames = r => L.frames.filter(f => f.r === r);
+
+/* ================= Desen: fundal ================= */
+const GREENS = ['#173f1d', '#1f5a2a', '#2b6e34', '#3f8a3f', '#4f9b4a', '#245c2c', '#2f7a33'];
+const FROST = ['#ffffff', '#eaf4f1', '#d3e6e0', '#b9d3cc'];
+
+function branch(P, stems, x, y, len, a, rnd, s = 1, depth = 0) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  stems.moveTo(x, y); stems.lineTo(x + dx * len, y + dy * len);
+  for (let t = 5 * s; t <= len; t += 2.6 * s) {
+    const px = x + dx * t, py = y + dy * t;
+    const nl = (12 + rnd() * 7) * s * (1 - 0.45 * t / len) * (depth ? 0.8 : 1);
+    for (const sg of [-1, 1]) {
+      const b = a + sg * (0.65 + rnd() * 0.4), p = P[(rnd() * P.length) | 0];
+      p.moveTo(px, py); p.lineTo(px + Math.cos(b) * nl, py + Math.sin(b) * nl);
+    }
+    if (!depth && t > len * 0.2 && t < len * 0.75 && rnd() < 0.03)
+      branch(P, stems, px, py, len * (0.3 + rnd() * 0.15), a + (rnd() < .5 ? -1 : 1) * (0.5 + rnd() * 0.3), rnd, s, 1);
+  }
+}
+
+function drawBranches(ctx) {
+  const rnd = rng32(42), P = GREENS.map(() => new Path2D()), stems = new Path2D(), k = L.k;
+  const add = (x, y, len, a) => branch(P, stems, x, y, len, a, rnd, Math.max(0.7, k));
+  L.rows.forEach((n, r) => {
+    const row = rowFrames(r), xL = row[0].x, xR = row[row.length - 1].x + row[0].w, yT = row[0].y, fh = row[0].h;
+    const offs = [0.55, 0.22, -0.1];
+    [0.12, 0.45, 0.8].forEach((p, j) => {
+      const a = Math.PI + offs[j] + (rnd() - 0.5) * 0.2, len = (100 + rnd() * 50 + r * 6) * k;
+      add(xL + 35 * k, yT + fh * p, len, a);
+      add(xR - 35 * k, yT + fh * p + (rnd() - 0.5) * 20 * k, len * (0.9 + rnd() * 0.2), Math.PI - a);
+    });
+  });
+  const t = rowFrames(0)[0], tR = rowFrames(0).slice(-1)[0];
+  add(t.x + 30 * k, t.y + 40 * k, 115 * k, Math.PI + 1.05); add(tR.x + tR.w - 30 * k, t.y + 40 * k, 115 * k, -1.05);
+  const last = rowFrames(L.rows.length - 1), b0 = last[0], b1 = last[last.length - 1], yB = L.bottom - 15 * k;
+  const nb = Math.max(3, last.length + 3);
+  for (let i = 0; i < nb; i++) {
+    const x = b0.x + 30 * k + i * ((b1.x + b1.w - 30 * k) - (b0.x + 30 * k)) / (nb - 1);
+    add(x, yB, (60 + rnd() * 40) * k, Math.PI / 2 + (i - (nb - 1) / 2) * (1.9 / nb) + (rnd() - 0.5) * 0.2);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3b2a12'; ctx.lineWidth = 3 * Math.max(.7, k); ctx.stroke(stems);
+  ctx.lineWidth = 2.1 * Math.max(.7, k);
+  P.forEach((p, i) => { ctx.strokeStyle = GREENS[i]; ctx.stroke(p); });
+}
+
+function drawPot(ctx) {
+  const cx = W / 2, s = Math.max(0.75, Math.min(1.1, L.k)), B = L.bottom;
+  ctx.fillStyle = '#5a3418'; ctx.fillRect(cx - 18 * s, B - 10, 36 * s, 40 * s);
+  const top = B + 24 * s, bot = top + 92 * s, tw = 108 * s, bw = 76 * s;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(cx - tw, top); ctx.lineTo(cx + tw, top); ctx.lineTo(cx + bw, bot); ctx.lineTo(cx - bw, bot); ctx.closePath();
+  const g = ctx.createLinearGradient(cx - tw, 0, cx + tw, 0);
+  ['#6e4810', '#e9c46a', '#a8771f', '#f6de92', '#b8862a', '#7a5212'].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+  ctx.fillStyle = g; ctx.fill(); ctx.clip();
+  for (let i = -11; i <= 11; i++) {
+    ctx.strokeStyle = i % 2 ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.28)'; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.moveTo(cx + i * 10.5 * s, top); ctx.lineTo(cx + i * 10.5 * s * bw / tw, bot); ctx.stroke();
+  }
+  ctx.restore();
+  const rg = ctx.createLinearGradient(0, top - 16 * s, 0, top + 4 * s);
+  rg.addColorStop(0, '#f8e3a0'); rg.addColorStop(1, '#9b6c18');
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(cx - tw - 8 * s, top - 14 * s, 2 * (tw + 8 * s), 18 * s, 5 * s); ctx.fill();
+}
+
+function drawBack(ctx, padX) {
+  const ks = scaleOf(ctx);
+  const g = ctx.createRadialGradient(W / 2, 760, 60, W / 2, 760, 1150);
+  g.addColorStop(0, '#e3262e'); g.addColorStop(0.6, '#c3151d'); g.addColorStop(1, '#9c0b12');
+  ctx.fillStyle = g; ctx.fillRect(-padX, 0, W + 2 * padX, H);
+  const rnd = rng32(7), x0 = -padX, ww = W + 2 * padX;
+  for (let i = 0; i < 40; i++) {
+    const x = x0 + rnd() * ww, y = rnd() * H, r = 8 + rnd() * 26;
+    const gg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    gg.addColorStop(0, 'rgba(255,255,255,.32)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 240; i++) {
+    ctx.globalAlpha = 0.25 + rnd() * 0.6;
+    ctx.beginPath(); ctx.arc(x0 + rnd() * ww, rnd() * H, 0.8 + rnd() * 2.6, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  drawBranches(ctx);
+  drawPot(ctx);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 22 * ks * L.k; ctx.shadowOffsetY = 8 * ks * L.k;
+  ctx.fillStyle = '#2a1510';
+  L.frames.forEach(f => ctx.fillRect(f.x + 4 * L.k, f.y + 4 * L.k, f.w - 8 * L.k, f.h - 8 * L.k));
+  ctx.restore();
+}
+
+/* ================= Desen: interior rame (coordonate locale 170×230) ================= */
+let hover = -1, dropTarget = -1, moveFrom = -1;
+
+function drawContain(ctx, img, shape, x, y, w, h) {
+  const k = Math.min(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k;
+  const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, dx, dy, dw, dh);
+  if (shape === 'ellipse') {
+    ctx.strokeStyle = 'rgba(255,224,170,.85)'; ctx.lineWidth = Math.max(1.5, Math.min(dw, dh) * 0.015);
+    ctx.beginPath(); ctx.ellipse(dx + dw / 2, dy + dh / 2, dw / 2 - ctx.lineWidth / 2, dh / 2 - ctx.lineWidth / 2, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+const sameFrame = (f, m) => !!m && m !== -1 && m.r === f.r && m.c === f.c;
+
+function drawInteriors(ctx, exporting) {
+  const PIN = pinOf();
+  L.frames.forEach((f, i) => {
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(L.k, L.k);
+    const ix = 8, iy = 8, iw = FW0 - 16, ih = FH0 - 16;
+    const g = ctx.createLinearGradient(0, iy, 0, iy + ih);
+    g.addColorStop(0, '#36211a'); g.addColorStop(1, '#130806');
+    ctx.fillStyle = g; ctx.fillRect(ix, iy, iw, ih);
+    const s = getSlot(f.r, f.c);
+    if (s && s.crop) {
+      ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+      drawContain(ctx, s.crop, s.shape, PIN, PIN, FW0 - 2 * PIN, FH0 - 2 * PIN);
+      ctx.restore();
+    } else if (!exporting) {
+      const cx = FW0 / 2, cy = FH0 / 2 - 8;
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(cx - 11, cy); ctx.lineTo(cx + 11, cy); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx, cy + 11); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Adaugă poză', cx, cy + 50);
+    }
+    if (!exporting) {
+      if (hover === i) { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(ix, iy, iw, ih); }
+      if (dropTarget === i || sameFrame(f, moveFrom)) {
+        ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 5; ctx.strokeRect(ix + 10, iy + 10, iw - 20, ih - 20);
+      }
+    }
+    ctx.restore();
+  });
+}
+
+/* ================= Desen: prim-plan ================= */
+const REDS = ['#b3121b', '#d81e27', '#8e0c12', '#ee4b52', '#a5161c'];
+const TGREENS = ['#1d6b2e', '#2f8a3c', '#145222', '#3fa04a', '#0f4019'];
+
+// --- Model „Beteală”
+function tinsel(ctx, rnd) {
+  const i0 = 6, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  ctx.lineWidth = 6; ctx.strokeStyle = '#7a0b10'; ctx.strokeRect(3, 3, FW0 - 6, FH0 - 6);
+  ctx.strokeStyle = '#0f4019'; ctx.strokeRect(9, 9, FW0 - 18, FH0 - 18);
+  const cols = REDS.concat(TGREENS), paths = cols.map(() => new Path2D());
+  const sides = [[x0, y0, x1, y0, 0, 1], [x1, y0, x1, y1, -1, 0], [x1, y1, x0, y1, 0, -1], [x0, y1, x0, y0, 1, 0]];
+  for (const [ax, ay, bx, by, nx, ny] of sides) {
+    const n = Math.round(Math.hypot(bx - ax, by - ay) * 3.2);
+    for (let k = 0; k < n; k++) {
+      const t = rnd() * 1.06 - 0.03, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+      const inner = rnd() < 0.45, off = (inner ? 1 + rnd() * 6 : -6 + rnd() * 6);
+      const cx = px + nx * off, cy = py + ny * off, a = rnd() * Math.PI * 2, l = 2 + rnd() * 5;
+      const ci = inner ? REDS.length + ((rnd() * TGREENS.length) | 0) : (rnd() * REDS.length) | 0;
+      paths[ci].moveTo(cx - Math.cos(a) * l / 2, cy - Math.sin(a) * l / 2);
+      paths[ci].lineTo(cx + Math.cos(a) * l / 2, cy + Math.sin(a) * l / 2);
+    }
+  }
+  ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  paths.forEach((p, i) => { ctx.strokeStyle = cols[i]; ctx.stroke(p); });
+  const pts = [[i0, i0], [FW0 - i0, i0]];
+  for (let k = 0; k < 4; k++) {
+    const side = (rnd() * 4) | 0, t = 0.15 + rnd() * 0.7;
+    pts.push(side === 0 ? [FW0 * t, i0] : side === 1 ? [FW0 - i0, FH0 * t] : side === 2 ? [FW0 * t, FH0 - i0] : [i0, FH0 * t]);
+  }
+  pts.forEach(([x, y]) => ball(ctx, x, y, 5.5, '#ffffff', '#d4d9de', '#646b73'));
+}
+
+// --- Model „Crengi de brad și conuri” (rama e acoperită complet de crengi)
+function gbranch(P, Fr, stems, x, y, len, a, rnd) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  stems.moveTo(x, y); stems.lineTo(x + dx * len, y + dy * len);
+  for (let t = 2; t <= len; t += 1.6) {
+    const px = x + dx * t, py = y + dy * t, nl = (9 + rnd() * 6) * (1 - 0.3 * t / len);
+    for (const s of [-1, 1]) {
+      const b = a + s * (0.5 + rnd() * 0.45), frost = t > len * 0.8 && rnd() < 0.3;
+      const arr = frost ? Fr : P, p = arr[(rnd() * arr.length) | 0];
+      p.moveTo(px, py); p.lineTo(px + Math.cos(b) * nl, py + Math.sin(b) * nl);
+    }
+  }
+  if (rnd() < 0.4) for (let k = 0; k < 4; k++) {
+    const b = a + (rnd() - 0.5) * 1.1, p = Fr[(rnd() * Fr.length) | 0], ex = x + dx * len, ey = y + dy * len;
+    p.moveTo(ex, ey); p.lineTo(ex + Math.cos(b) * 9, ey + Math.sin(b) * 9);
+  }
+}
+function pineFrame(ctx, rnd) {
+  const i0 = 8, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  // bandă de bază, ca să nu rămână goluri
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 20; ctx.strokeStyle = '#143a1a'; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.lineWidth = 12; ctx.strokeStyle = '#1f5a2a'; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  const P = GREENS.map(() => new Path2D()), Fr = FROST.map(() => new Path2D()), stems = new Path2D();
+  const sides = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
+  for (const [ax, ay, bx, by] of sides) {
+    const Ls = Math.hypot(bx - ax, by - ay), base = Math.atan2(by - ay, bx - ax), nx = -(by - ay) / Ls, ny = (bx - ax) / Ls;
+    const n = Math.ceil(Ls / 7);
+    for (let k = 0; k <= n; k++) {
+      const t = (k + rnd() * 0.8) / n, off = (rnd() - 0.5) * 8;
+      const x = ax + (bx - ax) * t + nx * off, y = ay + (by - ay) * t + ny * off;
+      const a = base + (rnd() < 0.5 ? Math.PI : 0) + (rnd() - 0.5) * 0.8;
+      gbranch(P, Fr, stems, x, y, 22 + rnd() * 22, a, rnd);
+    }
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#4a3a1a'; ctx.lineWidth = 1.3; ctx.stroke(stems);
+  ctx.lineWidth = 1.8; P.forEach((p, i) => { ctx.strokeStyle = GREENS[i]; ctx.stroke(p); });
+  ctx.lineWidth = 1.8; Fr.forEach((p, i) => { ctx.strokeStyle = FROST[i]; ctx.stroke(p); });
+  // conuri: în colțuri și pe laturi
+  const corners = [[x0 + 3, y0 + 3], [x1 - 3, y0 + 3], [x1 - 3, y1 - 3], [x0 + 3, y1 - 3]], c0 = (rnd() * 4) | 0;
+  const spots = [corners[c0], corners[(c0 + 2) % 4], [FW0 * (0.3 + rnd() * 0.4), rnd() < 0.5 ? y0 : y1]];
+  spots.forEach(([x, y]) => cone(ctx, x, y, rnd() * Math.PI * 2, 0.8 + rnd() * 0.2, true));
+}
+
+function ball(ctx, x, y, r, light, mid, dark) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, light); g.addColorStop(0.45, mid); g.addColorStop(1, dark);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function leaf(ctx, x, y, rx, ry, rot, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-rx * 0.8, 0); ctx.lineTo(rx * 0.8, 0); ctx.stroke();
+  ctx.restore();
+}
+function berries(ctx, x, y) {
+  leaf(ctx, x - 12, y - 3, 16, 7, -0.45, '#1e6b2c'); leaf(ctx, x + 12, y - 5, 16, 7, 0.55, '#2a7f35');
+  [[0, 0], [-7, 6], [7, 6], [1, -7]].forEach(([dx, dy]) => ball(ctx, x + dx, y + dy, 5.5, '#ff8a8a', '#d0101c', '#6d0007'));
+}
+function cone(ctx, x, y, rot, sc = 1, snow = false) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.fillStyle = '#4a2c14'; ctx.beginPath(); ctx.ellipse(0, 0, 12, 17, 0, 0, Math.PI * 2); ctx.fill();
+  for (let j = 0; j < 5; j++) for (let i = -2; i <= 2; i++) {
+    const yy = -13 + j * 6.5, ww = 12 * Math.sqrt(Math.max(0, 1 - (yy / 17) ** 2));
+    const xx = i * ww / 2.6 + (j % 2) * 2;
+    if (Math.abs(xx) > ww - 2) continue;
+    ctx.fillStyle = snow ? (j % 2 ? '#a8703a' : '#94602f') : (j % 2 ? '#8d5a2b' : '#7a4c24');
+    ctx.strokeStyle = '#2f1b0b'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.ellipse(xx, yy, 3.4, 2.8, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
+    if (snow && (i + j) % 2 === 0) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(xx, yy, 3.4, 2.8, 0, 0.35, Math.PI - 0.35); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function redBauble(ctx, x, y) {
+  ctx.fillStyle = '#c9a04a'; ctx.fillRect(x - 4, y - 19, 8, 6);
+  ball(ctx, x, y, 14, '#ff9a9a', '#c4121b', '#5b0006');
+}
+
+function drawStar(ctx, cx, cy, R) {
+  const k = scaleOf(ctx), r = R * 0.42, pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R;
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  ctx.save();
+  ctx.shadowColor = 'rgba(60,0,0,.55)'; ctx.shadowBlur = 14 * k; ctx.shadowOffsetY = 6 * k;
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  ctx.fillStyle = '#c9932a'; ctx.fill(); ctx.restore();
+  for (let i = 0; i < 10; i++) {
+    const p = pts[i], q = pts[(i + 1) % 10], g = ctx.createLinearGradient(cx, cy, p[0], p[1]);
+    const c = i % 2 === 0 ? ['#fff6c8', '#e3b44a'] : ['#d9a233', '#8f610f'];
+    g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = '#7d5612'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+}
+function fitFont(ctx, text, size, family, maxW) {
+  ctx.font = `${size}px ${family}`;
+  const w = ctx.measureText(text).width;
+  if (w > maxW) { size *= maxW / w; ctx.font = `${size}px ${family}`; }
+}
+
+function drawFront(ctx) {
+  const ks = scaleOf(ctx), k = L.k;
+  const local = (f, fn) => { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); fn(); ctx.restore(); };
+  if (state.frameStyle === 'pine') L.frames.forEach(f => local(f, () => pineFrame(ctx, rng32(500 + f.r * 97 + f.c * 13))));
+  else L.frames.forEach(f => local(f, () => tinsel(ctx, rng32(100 + f.r * 97 + f.c * 13))));
+  let n = 0;
+  L.rows.forEach((cnt, r) => {
+    const row = rowFrames(r), xL = row[0].x, xR = row[row.length - 1].x + row[0].w, yb = row[0].y + row[0].h + 4 * k;
+    [[xL + 2 * k, -1], [xR - 2 * k, 1]].forEach(([x, side]) => {
+      const type = (n++) % 3;
+      ctx.save(); ctx.translate(x, yb); ctx.scale(k, k);
+      if (type === 0) berries(ctx, 0, 0); else if (type === 1) cone(ctx, 0, 0, side * 0.5); else redBauble(ctx, 0, 4);
+      ctx.restore();
+    });
+  });
+  const title = state.title || '';
+  if (title.trim()) {
+    ctx.save();
+    fitFont(ctx, title, 250, '"Abril Fatface", Georgia, "Times New Roman", serif', 960);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(80,0,0,.45)'; ctx.shadowBlur = 10 * ks; ctx.shadowOffsetY = 6 * ks;
+    ctx.fillStyle = '#f8caa0'; ctx.fillText(title, W / 2, 262);
+    ctx.restore();
+  }
+  const R = 74 * Math.max(0.75, Math.min(1.2, k));
+  drawStar(ctx, W / 2, L.top - R * 0.92, R);
+  const msg = (state.message || '').trim();
+  if (msg) {
+    ctx.save();
+    fitFont(ctx, msg, 64, '"Great Vibes", "Brush Script MT", cursive', 900);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(80,0,0,.5)'; ctx.shadowBlur = 6 * ks; ctx.shadowOffsetY = 3 * ks;
+    ctx.fillStyle = '#f8d6ad'; ctx.fillText(msg, W / 2, H - 34);
+    ctx.restore();
+  }
+}
+
+function drawFull(ctx, padX, exporting) {
+  ctx.save(); ctx.translate(padX, 0);
+  drawBack(ctx, padX); drawInteriors(ctx, exporting); drawFront(ctx);
+  ctx.restore();
+}
+
+/* ================= Afișare ================= */
+const cv = $('#tree'), ctx = cv.getContext('2d'), stage = $('#stage'), mainEl = $('#main'), rowCtl = $('#rowCtl');
+let ds = 1, backCache = null, frontCache = null, raf = 0, showRowCtl = true;
+
+function layer(fn) {
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  const x = c.getContext('2d'); x.scale(ds, ds); fn(x); return c;
+}
+function render() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    if (!cv.width) return;
+    if (!backCache) backCache = layer(x => drawBack(x, 0));
+    if (!frontCache) frontCache = layer(x => drawFront(x));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(backCache, 0, 0);
+    ctx.setTransform(ds, 0, 0, ds, 0, 0);
+    drawInteriors(ctx, false);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(frontCache, 0, 0);
+  });
+}
+function invalidate() { backCache = frontCache = null; render(); }
+
+function relayout() {
+  computeLayout(); buildRowControls(); updateCount(); invalidate();
+}
+function layout() {
+  const cs = getComputedStyle(mainEl);
+  const aw = mainEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ah = mainEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let w = Math.min(aw, ah * W / H);
+  if (aw < 640) w = aw;
+  w = Math.max(240, Math.floor(w));
+  stage.style.width = w + 'px'; stage.style.height = Math.round(w * H / W) + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5), pw = Math.round(w * dpr);
+  if (cv.width !== pw) {
+    cv.width = pw; cv.height = Math.round(pw * H / W); ds = pw / W; backCache = frontCache = null;
+    snowCv.width = pw; snowCv.height = cv.height;
+  }
+  render();
+}
+window.addEventListener('resize', layout);
+
+function hiddenPhotos() {
+  let n = 0;
+  state.slots.forEach((row, r) => (row || []).forEach((s, c) => { if (s && !(r < state.rows.length && c < state.rows[r])) n++; }));
+  return n;
+}
+function updateCount() {
+  const tot = L.frames.length, n = L.frames.filter(f => getSlot(f.r, f.c)).length, h = hiddenPhotos();
+  $('#count').textContent = `${n}/${tot} poze` + (h ? ` · ${h} ascunse` : '');
+  $('#count').title = h ? 'Poze din rame scoase temporar. Reapar când extinzi la loc rândul sau etajul.' : '';
+  $('#tiers').textContent = state.rows.length;
+  $('#tierMinus').disabled = state.rows.length <= 1;
+  $('#tierPlus').disabled = state.rows.length >= MAX_TIERS;
+}
+
+/* ---- Etaje și rânduri ---- */
+function buildRowControls() {
+  rowCtl.innerHTML = '';
+  rowCtl.classList.toggle('hidden', !showRowCtl);
+  L.rows.forEach((n, r) => {
+    const f = rowFrames(r)[0], d = document.createElement('div');
+    d.className = 'rowctl'; d.style.top = ((f.y + f.h / 2) / H * 100) + '%';
+    d.innerHTML = `<button data-r="${r}" data-d="1" title="Adaugă o ramă pe rândul ${r + 1}" ${n >= MAX_PER_ROW ? 'disabled' : ''}>+</button><span>${n}</span><button data-r="${r}" data-d="-1" title="Scoate o ramă de pe rândul ${r + 1}" ${n <= 1 ? 'disabled' : ''}>−</button>`;
+    rowCtl.appendChild(d);
+  });
+}
+rowCtl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = +b.dataset.r, d = +b.dataset.d, n = state.rows[r] + d;
+  if (n < 1 || n > MAX_PER_ROW) return;
+  state.rows[r] = n;
+  if (d < 0 && getSlot(r, n)) toast('Poza din rama scoasă e păstrată și reapare când extinzi la loc rândul.');
+  relayout(); save();
+});
+$('#tierPlus').onclick = () => {
+  if (state.rows.length >= MAX_TIERS) return;
+  const r = state.rows.length;
+  const kept = (state.slots[r] || []).reduce((m, s, c) => s ? c + 1 : m, 0);
+  state.rows.push(Math.min(MAX_PER_ROW, Math.max(state.rows[r - 1] + 1, kept)));
+  relayout(); save();
+};
+$('#tierMinus').onclick = () => {
+  if (state.rows.length <= 1) return;
+  const r = state.rows.length - 1;
+  if ((state.slots[r] || []).some(Boolean)) toast('Pozele de pe etajul scos sunt păstrate și reapar când îl adaugi la loc.');
+  state.rows.pop(); relayout(); save();
+};
+$('#btnRows').onclick = () => { showRowCtl = !showRowCtl; $('#btnRows').classList.toggle('active', showRowCtl); rowCtl.classList.toggle('hidden', !showRowCtl); };
+
+/* ================= Ninsoare animată (doar pe ecran) ================= */
+const snowCv = $('#snow'), sx = snowCv.getContext('2d');
+let snowOn = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.6, v: 0.0005 + Math.random() * 0.0011, d: Math.random() * 6.28 }));
+function snowLoop() {
+  requestAnimationFrame(snowLoop);
+  const w = snowCv.width, h = snowCv.height;
+  sx.clearRect(0, 0, w, h);
+  if (!snowOn || ed.open || camOpen) return;
+  sx.fillStyle = 'rgba(255,255,255,.85)';
+  const u = w / 500;
+  for (const f of flakes) {
+    f.y += f.v; f.d += 0.012;
+    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+    sx.beginPath(); sx.arc((f.x + Math.sin(f.d) * 0.012) * w, f.y * h, f.r * u, 0, 7); sx.fill();
+  }
+}
+$('#btnSnow').classList.toggle('active', snowOn);
+$('#btnSnow').onclick = () => { snowOn = !snowOn; $('#btnSnow').classList.toggle('active', snowOn); };
+
+/* ================= Toast / descărcare ================= */
+let toastT = 0;
+function toast(msg, ms = 3200) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+
+/* ================= Interacțiune rame ================= */
+const menu = $('#menu'), ghost = $('#ghost'), banner = $('#banner');
+let down = null, menuFrame = null, justDragged = false;
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+function hit(e) {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  return L.frames.findIndex(f => x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h);
+}
+function swap(a, b) {
+  const t = getSlot(a.r, a.c); setSlot(a.r, a.c, getSlot(b.r, b.c)); setSlot(b.r, b.c, t);
+  save(); updateCount(); render();
+}
+function closeMenu() { menu.classList.add('hidden'); menuFrame = null; }
+function openMenu(f, x, y) {
+  menuFrame = { r: f.r, c: f.c };
+  const filled = !!getSlot(f.r, f.c);
+  menu.querySelectorAll('[data-filled]').forEach(el => el.classList.toggle('hidden', !filled));
+  menu.querySelector('[data-act=gallery]').textContent = filled ? '🖼️ Altă poză din galerie' : '🖼️ Alege din galerie';
+  menu.querySelector('[data-act=camera]').textContent = filled ? '📷 Poză nouă cu camera' : '📷 Fă o poză cu camera';
+  menu.classList.remove('hidden');
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - mw - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(y, innerHeight - mh - 8)) + 'px';
+}
+function cancelMove() { moveFrom = -1; banner.classList.add('hidden'); render(); }
+
+cv.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  closeMenu();
+  const i = hit(e); if (i < 0) return;
+  down = { i, x: e.clientX, y: e.clientY, moved: false, mouse: e.pointerType === 'mouse' };
+  const f = L.frames[i];
+  if (down.mouse && getSlot(f.r, f.c)) cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (down && down.mouse) {
+    const f = L.frames[down.i], s = getSlot(f.r, f.c);
+    if (s) {
+      if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) {
+        down.moved = true; ghost.style.backgroundImage = `url(${s.crop.toDataURL()})`; ghost.classList.remove('hidden');
+      }
+      if (down.moved) {
+        ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+        const j = hit(e), t = j !== down.i ? j : -1;
+        if (t !== dropTarget) { dropTarget = t; render(); }
+      }
+      return;
+    }
+  }
+  if (e.pointerType === 'mouse') {
+    const j = hit(e);
+    if (j !== hover) { hover = j; cv.style.cursor = j >= 0 ? 'pointer' : 'default'; render(); }
+  }
+});
+cv.addEventListener('pointerup', e => {
+  if (!down) return;
+  const d = down; down = null;
+  if (d.moved) {
+    justDragged = true; ghost.classList.add('hidden'); dropTarget = -1;
+    const j = hit(e); if (j >= 0 && j !== d.i) swap(L.frames[d.i], L.frames[j]); else render();
+    return;
+  }
+  justDragged = false;
+});
+cv.addEventListener('click', e => {
+  if (justDragged) { justDragged = false; return; }
+  const i = hit(e); if (i < 0) return;
+  const f = L.frames[i];
+  if (moveFrom !== -1) { const a = moveFrom; cancelMove(); if (!sameFrame(f, a)) swap(a, f); return; }
+  openMenu(f, e.clientX, e.clientY);
+});
+cv.addEventListener('pointercancel', () => { down = null; ghost.classList.add('hidden'); dropTarget = -1; render(); });
+cv.addEventListener('pointerleave', () => { if (hover !== -1 && !down) { hover = -1; render(); } });
+
+document.addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target !== cv) closeMenu(); });
+menu.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !menuFrame) return;
+  const t = menuFrame; closeMenu();
+  const s = getSlot(t.r, t.c), act = b.dataset.act;
+  if (act === 'gallery') pickFile(t, false);
+  else if (act === 'camera') openCamera(t);
+  else if (!s) return;
+  else if (act === 'recrop') openEditor({ slot: t, src: s.srcCanvas, url: s.src, sel: { ...s.sel }, shape: s.shape });
+  else if (act === 'move') { moveFrom = t; banner.classList.remove('hidden'); render(); }
+  else if (act === 'delete') { setSlot(t.r, t.c, null); save(); updateCount(); render(); }
+});
+$('#cancelMove').onclick = e => { e.preventDefault(); cancelMove(); };
+
+function loadImage(url) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Imaginea nu poate fi citită')); im.src = url; });
+}
+function toCanvas(img, max = 2400) {
+  const iw = img.naturalWidth || img.videoWidth || img.width, ih = img.naturalHeight || img.videoHeight || img.height;
+  const k = Math.min(1, max / Math.max(iw, ih));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+function pickFile(slot, capture) {
+  const old = document.getElementById('file'); if (old) old.remove();
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'file';
+  if (capture) inp.setAttribute('capture', 'environment');      // pe telefon deschide direct camera
+  inp.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+  inp.addEventListener('change', () => onFile(inp, slot));
+  document.body.appendChild(inp); inp.click();
+}
+async function onFile(inp, slot) {
+  const f = inp.files[0]; inp.remove(); if (!f) return;
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await loadImage(url);
+    openEditor({ slot, src: toCanvas(img), mime: /png|webp|gif/i.test(f.type) ? 'image/png' : 'image/jpeg' });
+  } catch (err) { toast('Nu am putut deschide imaginea. Încearcă un JPG sau PNG.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* ================= Cameră ================= */
+const camEl = $('#camera'), video = $('#camVideo');
+let camOpen = false, camStream = null, camFacing = 'user', camSlot = null;
+function stopCam() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; video.srcObject = null; }
+function closeCamera() { stopCam(); camOpen = false; camEl.classList.add('hidden'); }
+function openCamera(slot) {
+  // Pe telefon: aplicația de cameră a sistemului (cea mai bună calitate, fără permisiuni extra).
+  if (isTouch || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return pickFile(slot, true);
+  camSlot = slot; camOpen = true; camEl.classList.remove('hidden');
+  startCam();
+}
+async function startCam() {
+  stopCam();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    video.srcObject = camStream;
+    video.style.transform = camFacing === 'user' ? 'scaleX(-1)' : '';
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    $('#camSwitch').classList.toggle('hidden', devs.filter(d => d.kind === 'videoinput').length < 2);
+  } catch (e) {
+    closeCamera();
+    toast(e && e.name === 'NotAllowedError' ? 'Accesul la cameră a fost refuzat. Permite camera în browser sau alege din galerie.' : 'Nu am găsit o cameră disponibilă. Alege o poză din galerie.', 4500);
+  }
+}
+$('#camSwitch').onclick = () => { camFacing = camFacing === 'user' ? 'environment' : 'user'; startCam(); };
+$('#camCancel').onclick = closeCamera;
+$('#camShot').onclick = () => {
+  if (!video.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  const x = c.getContext('2d');
+  if (camFacing === 'user') { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.drawImage(video, 0, 0);
+  const slot = camSlot; closeCamera();
+  openEditor({ slot, src: toCanvas(c), mime: 'image/jpeg' });
+};
+
+/* ================= Editor de decupare ================= */
+const edEl = $('#editor'), edWrap = $('#edWrap'), edCv = $('#edCanvas'), ex = edCv.getContext('2d');
+const prevCv = $('#edPreview'), px = prevCv.getContext('2d'), zoomIn = $('#zoom'), lockIn = $('#lockRatio');
+const ed = { open: false };
+const MIN = 16;
+
+function makeCrop(src, sel, shape, max = 1400) {
+  const k = Math.min(1, max / Math.max(sel.w, sel.h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sel.w * k)); c.height = Math.max(1, Math.round(sel.h * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  if (shape === 'ellipse') { x.beginPath(); x.ellipse(c.width / 2, c.height / 2, c.width / 2, c.height / 2, 0, 0, Math.PI * 2); x.clip(); }
+  x.drawImage(src, sel.x, sel.y, sel.w, sel.h, 0, 0, c.width, c.height);
+  return c;
+}
+function openEditor(o) {
+  Object.assign(ed, {
+    open: true, slot: o.slot, src: o.src, url: o.url || null, mime: o.mime || 'image/jpeg',
+    shape: o.shape || 'rect', sel: o.sel || null, lock: false, ratio: 1, pointers: new Map(), act: null, zoom: 1, fit: 0, s: 0
+  });
+  lockIn.checked = false;
+  if (!ed.sel) {
+    const IW = ed.src.width, IH = ed.src.height;
+    let h = IH * 0.8, w = h * FRAME_RATIO;
+    if (w > IW * 0.8) { w = IW * 0.8; h = w / FRAME_RATIO; }
+    ed.sel = { x: (IW - w) / 2, y: (IH - h) / 2, w, h };
+  }
+  setShapeUI();
+  edEl.classList.remove('hidden');
+  requestAnimationFrame(() => sizeEd(true));
+}
+function closeEditor() { ed.open = false; edEl.classList.add('hidden'); ed.src = null; }
+function sizeEd(fit) {
+  if (!ed.open) return;
+  const r = edWrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  ed.cw = r.width; ed.ch = r.height; ed.dpr = dpr;
+  edCv.width = Math.round(r.width * dpr); edCv.height = Math.round(r.height * dpr);
+  const pr = prevCv.getBoundingClientRect();
+  prevCv.width = Math.round(pr.width * dpr); prevCv.height = Math.round(pr.height * dpr);
+  const nf = Math.min(ed.cw / ed.src.width, ed.ch / ed.src.height) * 0.92;
+  if (fit || !ed.fit) { ed.fit = nf; ed.zoom = 1; ed.s = nf; zoomIn.value = 1; ed.ox = (ed.cw - ed.src.width * ed.s) / 2; ed.oy = (ed.ch - ed.src.height * ed.s) / 2; }
+  else { const c = toImg({ x: ed.cw / 2, y: ed.ch / 2 }); ed.fit = nf; ed.s = nf * ed.zoom; ed.ox = ed.cw / 2 - c.x * ed.s; ed.oy = ed.ch / 2 - c.y * ed.s; }
+  drawEd();
+}
+new ResizeObserver(() => sizeEd(false)).observe(edWrap);
+const toImg = p => ({ x: (p.x - ed.ox) / ed.s, y: (p.y - ed.oy) / ed.s });
+function setZoom(z, ax = ed.cw / 2, ay = ed.ch / 2) {
+  z = Math.max(0.5, Math.min(8, z));
+  const ip = toImg({ x: ax, y: ay }); ed.zoom = z; ed.s = ed.fit * z; ed.ox = ax - ip.x * ed.s; ed.oy = ay - ip.y * ed.s;
+  zoomIn.value = z; drawEd();
+}
+zoomIn.addEventListener('input', () => setZoom(+zoomIn.value));
+
+function selScreen() { const s = ed.sel; return { x: ed.ox + s.x * ed.s, y: ed.oy + s.y * ed.s, w: s.w * ed.s, h: s.h * ed.s }; }
+function handles() {
+  const r = selScreen(), mx = r.x + r.w / 2, my = r.y + r.h / 2;
+  return { nw: [r.x, r.y], n: [mx, r.y], ne: [r.x + r.w, r.y], e: [r.x + r.w, my], se: [r.x + r.w, r.y + r.h], s: [mx, r.y + r.h], sw: [r.x, r.y + r.h], w: [r.x, my] };
+}
+function handleAt(p, type) {
+  const tol = type === 'touch' ? 24 : 12; let best = null, bd = tol;
+  for (const [k, [hx, hy]] of Object.entries(handles())) { const d = Math.hypot(p.x - hx, p.y - hy); if (d <= bd) { bd = d; best = k; } }
+  return best;
+}
+function inSel(p) { const r = selScreen(); return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+let edRaf = 0;
+function drawEd() {
+  if (edRaf) return;
+  edRaf = requestAnimationFrame(() => { edRaf = 0; if (ed.open && ed.src) { paintEd(); paintPreview(); } });
+}
+function shapePath(c, r) {
+  if (ed.shape === 'ellipse') { c.moveTo(r.x + r.w, r.y + r.h / 2); c.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); }
+  else c.rect(r.x, r.y, r.w, r.h);
+}
+function paintEd() {
+  const c = ex, cw = ed.cw, ch = ed.ch;
+  c.setTransform(ed.dpr, 0, 0, ed.dpr, 0, 0); c.clearRect(0, 0, cw, ch);
+  c.save(); c.translate(ed.ox, ed.oy); c.scale(ed.s, ed.s); c.imageSmoothingQuality = 'high'; c.drawImage(ed.src, 0, 0); c.restore();
+  const r = selScreen();
+  c.beginPath(); c.rect(0, 0, cw, ch); shapePath(c, r); c.fillStyle = 'rgba(0,0,0,.6)'; c.fill('evenodd');
+  if (ed.shape === 'ellipse') { c.setLineDash([4, 4]); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1; c.strokeRect(r.x, r.y, r.w, r.h); c.setLineDash([]); }
+  c.beginPath(); shapePath(c, r); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  c.beginPath(); shapePath(c, r); c.setLineDash([6, 6]); c.strokeStyle = '#e9c46a'; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1; c.beginPath();
+  for (const t of [1 / 3, 2 / 3]) { c.moveTo(r.x + r.w * t, r.y); c.lineTo(r.x + r.w * t, r.y + r.h); c.moveTo(r.x, r.y + r.h * t); c.lineTo(r.x + r.w, r.y + r.h * t); }
+  c.stroke();
+  for (const [hx, hy] of Object.values(handles())) {
+    c.fillStyle = '#fff'; c.strokeStyle = '#222'; c.lineWidth = 1.5;
+    c.beginPath(); c.rect(hx - 6, hy - 6, 12, 12); c.fill(); c.stroke();
+  }
+}
+function paintPreview() {
+  const c = px, w = prevCv.width, h = prevCv.height;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#36211a'); g.addColorStop(1, '#130806');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  drawContain(c, makeCrop(ed.src, ed.sel, ed.shape, 500), ed.shape, 0, 0, w, h);
+  $('#edInfo').textContent = `${Math.round(ed.sel.w)} × ${Math.round(ed.sel.h)} px`;
+}
+function setShapeUI() { edEl.querySelectorAll('[data-shape]').forEach(b => b.classList.toggle('active', b.dataset.shape === ed.shape)); }
+edEl.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { ed.shape = b.dataset.shape; setShapeUI(); drawEd(); });
+function clampSel(s) {
+  const IW = ed.src.width, IH = ed.src.height;
+  s.w = Math.min(s.w, IW); s.h = Math.min(s.h, IH);
+  s.x = Math.max(0, Math.min(IW - s.w, s.x)); s.y = Math.max(0, Math.min(IH - s.h, s.y));
+  return s;
+}
+function setRatio(rt) {
+  const s = ed.sel, IW = ed.src.width, IH = ed.src.height, cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+  let h = Math.sqrt(s.w * s.h / rt), w = h * rt;
+  const k = Math.min(1, IW / w, IH / h); w *= k; h *= k;
+  ed.sel = clampSel({ x: cx - w / 2, y: cy - h / 2, w, h });
+  ed.lock = true; ed.ratio = rt; lockIn.checked = true; drawEd();
+}
+$('#btnRatioFrame').onclick = () => setRatio(FRAME_RATIO);
+$('#btnRatio1').onclick = () => setRatio(1);
+lockIn.onchange = () => { ed.lock = lockIn.checked; ed.ratio = ed.sel.w / ed.sel.h; };
+$('#btnAll').onclick = () => { ed.sel = { x: 0, y: 0, w: ed.src.width, h: ed.src.height }; ed.lock = false; lockIn.checked = false; sizeEd(true); };
+$('#btnRotate').onclick = () => {
+  const s = ed.src, c = document.createElement('canvas'); c.width = s.height; c.height = s.width;
+  const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(s, 0, 0);
+  const o = ed.sel; ed.sel = { x: s.height - (o.y + o.h), y: o.x, w: o.h, h: o.w };
+  ed.ratio = 1 / ed.ratio; ed.src = c; ed.url = null; sizeEd(true);
+};
+function resizeSel(hd, r0, dx, dy) {
+  const IW = ed.src.width, IH = ed.src.height;
+  let x = r0.x, y = r0.y, x2 = r0.x + r0.w, y2 = r0.y + r0.h;
+  if (hd.includes('w')) x = Math.max(0, Math.min(x + dx, x2 - MIN));
+  if (hd.includes('e')) x2 = Math.min(IW, Math.max(x2 + dx, x + MIN));
+  if (hd.includes('n')) y = Math.max(0, Math.min(y + dy, y2 - MIN));
+  if (hd.includes('s')) y2 = Math.min(IH, Math.max(y2 + dy, y + MIN));
+  let w = x2 - x, h = y2 - y;
+  if (ed.lock) {
+    const rt = ed.ratio, horiz = /[ew]/.test(hd), vert = /[ns]/.test(hd);
+    if (horiz && !vert) { h = w / rt; y = r0.y + r0.h / 2 - h / 2; }
+    else if (vert && !horiz) { w = h * rt; x = r0.x + r0.w / 2 - w / 2; }
+    else {
+      if (w / h > rt) w = h * rt; else h = w / rt;
+      if (hd.includes('w')) x = x2 - w;
+      if (hd.includes('n')) y = y2 - h;
+    }
+    if (x < -0.5 || y < -0.5 || x + w > IW + 0.5 || y + h > IH + 0.5 || w < MIN || h < MIN) return;
+  }
+  ed.sel = { x, y, w, h };
+}
+const CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+const ptOf = e => { const r = edCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+edCv.addEventListener('pointerdown', e => {
+  edCv.setPointerCapture(e.pointerId);
+  const p = ptOf(e); ed.pointers.set(e.pointerId, p);
+  if (ed.pointers.size === 2) {
+    const [a, b] = [...ed.pointers.values()];
+    ed.act = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: ed.zoom, ip: toImg(mid(a, b)) };
+    return;
+  }
+  if (ed.pointers.size > 2) return;
+  const h = handleAt(p, e.pointerType);
+  if (h) ed.act = { type: 'resize', h, p0: p, r0: { ...ed.sel } };
+  else if (inSel(p)) ed.act = { type: 'move', p0: p, r0: { ...ed.sel } };
+  else { ed.act = { type: 'pan', p0: p, o0: { x: ed.ox, y: ed.oy } }; edCv.style.cursor = 'grabbing'; }
+});
+edCv.addEventListener('pointermove', e => {
+  const p = ptOf(e);
+  if (ed.pointers.has(e.pointerId)) ed.pointers.set(e.pointerId, p);
+  const a = ed.act;
+  if (!a) { const h = handleAt(p, e.pointerType); edCv.style.cursor = h ? CURSORS[h] : inSel(p) ? 'move' : 'grab'; return; }
+  if (a.type === 'pinch') {
+    if (ed.pointers.size < 2) return;
+    const [q1, q2] = [...ed.pointers.values()], m = mid(q1, q2);
+    ed.zoom = Math.max(0.5, Math.min(8, a.z0 * Math.hypot(q1.x - q2.x, q1.y - q2.y) / a.d0));
+    ed.s = ed.fit * ed.zoom; ed.ox = m.x - a.ip.x * ed.s; ed.oy = m.y - a.ip.y * ed.s; zoomIn.value = ed.zoom;
+  } else if (a.type === 'pan') { ed.ox = a.o0.x + p.x - a.p0.x; ed.oy = a.o0.y + p.y - a.p0.y; }
+  else {
+    const dx = (p.x - a.p0.x) / ed.s, dy = (p.y - a.p0.y) / ed.s;
+    if (a.type === 'move') ed.sel = clampSel({ ...a.r0, x: a.r0.x + dx, y: a.r0.y + dy });
+    else resizeSel(a.h, a.r0, dx, dy);
+  }
+  drawEd();
+});
+const edUp = e => {
+  ed.pointers.delete(e.pointerId);
+  if (ed.act && ed.act.type === 'pinch') ed.act = null;
+  else if (ed.pointers.size === 0) ed.act = null;
+  edCv.style.cursor = 'grab';
+};
+edCv.addEventListener('pointerup', edUp);
+edCv.addEventListener('pointercancel', edUp);
+edCv.addEventListener('wheel', e => { e.preventDefault(); const p = ptOf(e); setZoom(ed.zoom * Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+$('#edCancel').onclick = closeEditor;
+$('#edApply').onclick = () => {
+  const s = { ...ed.sel }, url = ed.url || ed.src.toDataURL(ed.mime, 0.9);
+  setSlot(ed.slot.r, ed.slot.c, { src: url, srcCanvas: ed.src, sel: s, shape: ed.shape, crop: makeCrop(ed.src, s, ed.shape) });
+  closeEditor(); updateCount(); save(); render();
+};
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (ed.open) closeEditor(); else if (camOpen) closeCamera(); else { closeMenu(); if (moveFrom !== -1) cancelMove(); }
+});
+
+/* ================= Salvare locală (IndexedDB) ================= */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('brad-foto-2026', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error);
+    });
+  },
+  tx(mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('kv', mode), q = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+    });
+  },
+  get(k) { return this.tx('readonly', s => s.get(k)); },
+  set(k, v) { return this.tx('readwrite', s => s.put(v, k)); }
+};
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    if (!DB.db) return;
+    DB.set('data', {
+      v: 2, title: state.title, message: state.message, frameStyle: state.frameStyle, rows: state.rows,
+      slots: state.slots.map(row => (row || []).map(s => s ? { src: s.src, sel: s.sel, shape: s.shape } : null))
+    }).catch(() => toast('Nu am putut salva local (spațiu insuficient).'));
+  }, 400);
+}
+async function restoreSlot(s) {
+  const img = await loadImage(s.src), c = toCanvas(img, 99999);
+  return { ...s, srcCanvas: c, crop: makeCrop(c, s.sel, s.shape) };
+}
+async function restore() {
+  try {
+    await DB.open();
+    const d = await DB.get('data'); if (!d) return;
+    if (typeof d.title === 'string') { state.title = d.title; $('#title').value = d.title; }
+    if (typeof d.message === 'string') { state.message = d.message; $('#msg').value = d.message; }
+    if (d.frameStyle === 'pine' || d.frameStyle === 'tinsel') { state.frameStyle = d.frameStyle; $('#frameStyle').value = d.frameStyle; }
+    if (Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.slice(0, MAX_TIERS).map(n => Math.max(1, Math.min(MAX_PER_ROW, n | 0)));
+    computeLayout();
+    let grid = [];
+    if (d.v === 2) grid = d.slots || [];
+    else if (Array.isArray(d.slots)) {            // format vechi (listă simplă, 1-2-3-4-5)
+      let i = 0; [1, 2, 3, 4, 5].forEach((n, r) => { grid[r] = d.slots.slice(i, i + n); i += n; });
+    }
+    await Promise.all(grid.flatMap((row, r) => (row || []).map(async (s, c) => {
+      if (!s) return;
+      try { setSlot(r, c, await restoreSlot(s)); } catch (_) { }
+    })));
+    relayout();
+  } catch (_) { /* navigare privată: fără salvare */ }
+}
+
+/* ================= Texte și stil ================= */
+$('#title').addEventListener('input', e => { state.title = e.target.value; frontCache = null; render(); save(); });
+$('#msg').addEventListener('input', e => { state.message = e.target.value; frontCache = null; render(); save(); });
+$('#frameStyle').addEventListener('change', e => { state.frameStyle = e.target.value; invalidate(); save(); });
+$('#btnClear').onclick = () => {
+  if (!state.slots.some(r => r && r.some(Boolean))) return;
+  if (!confirm('Ștergi toate pozele din brad (inclusiv cele din rândurile restrânse)?')) return;
+  state.slots = []; updateCount(); save(); render();
+};
+
+/* ================= Export PNG / PDF ================= */
+const EXPORT_SCALE = 2.3;
+function renderExport(fmt) {
+  const padX = fmt === 'a4' ? Math.round((H / Math.SQRT2 - W) / 2) : 0;
+  const c = document.createElement('canvas');
+  c.width = Math.round((W + 2 * padX) * EXPORT_SCALE); c.height = Math.round(H * EXPORT_SCALE);
+  const x = c.getContext('2d'); x.scale(EXPORT_SCALE, EXPORT_SCALE);
+  drawFull(x, padX, true);
+  return c;
+}
+function makePDF(jpeg, iw, ih, pw, ph) {
+  const f = n => (Math.round(n * 100) / 100).toString();
+  const content = `q ${f(pw)} 0 0 ${f(ph)} 0 0 cm /Im0 Do Q`;
+  const objs = [null,
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(pw)} ${f(ph)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
+    `<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n${jpeg}\nendstream`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Title (Bradul foto) /Producer (Bradul foto HTML) >>'];
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+  const offs = [];
+  for (let i = 1; i < objs.length; i++) { offs[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+  const xref = out.length;
+  out += `xref\n0 ${objs.length}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
+}
+const emptyWarn = () => { const e = L.frames.filter(f => !getSlot(f.r, f.c)).length; return e ? ` (${e} rame goale)` : ''; };
+const fileBase = () => `brad-${(state.title || 'foto').trim().replace(/\W+/g, '-') || 'foto'}`;
+$('#btnPNG').onclick = async () => {
+  toast('Se generează imaginea…' + emptyWarn(), 4000); await nextFrame();
+  renderExport('exact').toBlob(b => { download(b, fileBase() + '.png'); toast('PNG salvat ✔'); }, 'image/png');
+};
+$('#btnPDF').onclick = async () => {
+  toast('Se generează PDF-ul…' + emptyWarn(), 4000); await nextFrame();
+  const fmt = $('#pdfFmt').value, c = renderExport(fmt);
+  const jpeg = atob(c.toDataURL('image/jpeg', 0.93).split(',')[1]);
+  const [pw, ph] = fmt === 'a4' ? [595.28, 841.89] : [c.width / EXPORT_SCALE * 0.5, c.height / EXPORT_SCALE * 0.5];
+  download(new Blob([makePDF(jpeg, c.width, c.height, pw, ph)], { type: 'application/pdf' }), fileBase() + '.pdf');
+  toast('PDF salvat ✔');
+};
+
+/* ================= Pornire ================= */
+computeLayout(); buildRowControls(); updateCount();
+layout();
+requestAnimationFrame(snowLoop);
+restore();
+if (document.fonts) {
+  Promise.race([
+    Promise.all([document.fonts.load('250px "Abril Fatface"', '2026'), document.fonts.load('64px "Great Vibes"', 'Crăciun')]),
+    new Promise(r => setTimeout(r, 3000))
+  ]).then(() => { frontCache = null; render(); });
+}
+})();
+</script>
+</body>
+</html>
