@@ -107,7 +107,9 @@
   <button id="btnJPG" title="Salvează ca imagine JPG">JPG</button>
   <button id="btnPNG" title="Salvează ca imagine PNG">PNG</button>
   <button id="btnPDF" class="primary">Salvează PDF</button>
+  <button id="btnOpen" title="Deschide o configurație salvată (fișier .json)">📂 Deschid</button>
   <button id="btnClear" title="Șterge toate pozele">Golește</button>
+  <button id="btnSaveCfg" title="Salvează configurația (poze, decupaje, texte, rânduri, ramă) într-un fișier">💾 Salvez</button>
 </header>
 <main id="main">
   <div class="stage" id="stage">
@@ -1188,25 +1190,30 @@ const DB = {
   get(k) { return this.tx('readonly', s => s.get(k)); },
   set(k, v) { return this.tx('readwrite', s => s.put(v, k)); }
 };
+function snapshot() {
+  return {
+    v: 2, title: state.title, titlePos: state.titlePos, message: state.message, frameStyle: state.frameStyle, rows: state.rows.slice(),
+    slots: state.slots.map(row => (row || []).map(s => s ? { src: s.src, sel: s.sel, shape: s.shape } : null))
+  };
+}
 let saveT = 0;
 function save() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     if (!DB.db) return;
-    DB.set('data', {
-      v: 2, title: state.title, titlePos: state.titlePos, message: state.message, frameStyle: state.frameStyle, rows: state.rows,
-      slots: state.slots.map(row => (row || []).map(s => s ? { src: s.src, sel: s.sel, shape: s.shape } : null))
-    }).catch(() => toast('Nu am putut salva local (spațiu insuficient).'));
+    DB.set('data', snapshot()).catch(() => toast('Nu am putut salva local (spațiu insuficient).'));
   }, 400);
 }
 async function restoreSlot(s) {
   const img = await loadImage(s.src), c = toCanvas(img, 99999);
   return { ...s, srcCanvas: c, crop: makeCrop(c, s.sel, s.shape) };
 }
-async function restore() {
-  try {
-    await DB.open();
-    const d = await DB.get('data'); if (!d) return;
+// Aplică o configurație (din memoria browserului sau dintr-un fișier). full = înlocuiește tot ce e acum.
+async function applyData(d, full) {
+    if (full) {
+      state.slots = []; state.titlePos = null; state.rows = [1, 2, 3, 4, 5];
+      state.title = ''; state.message = ''; $('#title').value = ''; $('#msg').value = '';
+    }
     if (typeof d.title === 'string') { state.title = d.title; $('#title').value = d.title; }
     if (d.titlePos && isFinite(d.titlePos.x) && isFinite(d.titlePos.y)) state.titlePos = { x: +d.titlePos.x, y: +d.titlePos.y };
     if (typeof d.message === 'string') { state.message = d.message; $('#msg').value = d.message; }
@@ -1223,8 +1230,41 @@ async function restore() {
       try { setSlot(r, c, await restoreSlot(s)); } catch (_) { }
     })));
     relayout();
+}
+async function restore() {
+  try {
+    await DB.open();
+    const d = await DB.get('data'); if (d) await applyData(d, false);
   } catch (_) { /* navigare privată: fără salvare */ }
 }
+
+/* ---- Salvez / Deschid configurația ca fișier ---- */
+$('#btnSaveCfg').onclick = () => {
+  const n = state.slots.reduce((m, r) => m + (r || []).filter(Boolean).length, 0);
+  const blob = new Blob([JSON.stringify({ app: 'bradul-foto', ...snapshot() })], { type: 'application/json' });
+  const d = new Date(), pad = x => String(x).padStart(2, '0');
+  download(blob, `${fileBase()}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`);
+  toast(`Configurație salvată ✔ (${n} poze incluse)`);
+};
+$('#btnOpen').onclick = () => {
+  const old = document.getElementById('cfgFile'); if (old) old.remove();
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json'; inp.id = 'cfgFile';
+  inp.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; inp.remove(); if (!f) return;
+    let d;
+    try { d = JSON.parse(await f.text()); } catch (_) { toast('Fișierul nu e o configurație validă.'); return; }
+    if (!d || d.v !== 2 || !Array.isArray(d.rows)) { toast('Fișierul nu e o configurație a bradului foto.'); return; }
+    if (state.slots.some(r => r && r.some(Boolean)) && !confirm('Deschizi configurația? Bradul de acum va fi înlocuit (salvează-l înainte cu „Salvez” dacă vrei să-l păstrezi).')) return;
+    toast('Se deschide configurația…', 6000);
+    closeMenu(); if (moveFrom !== -1) cancelMove();
+    await applyData(d, true);
+    render(); save();
+    toast('Configurație deschisă ✔');
+  });
+  document.body.appendChild(inp); inp.click();
+};
 
 /* ================= Texte și stil ================= */
 $('#title').addEventListener('input', e => { state.title = e.target.value; render(); save(); });
@@ -1268,7 +1308,7 @@ function makePDF(jpeg, iw, ih, pw, ph) {
   return bytes;
 }
 const emptyWarn = () => { const e = L.frames.filter(f => !getSlot(f.r, f.c)).length; return e ? ` (${e} rame goale)` : ''; };
-const fileBase = () => `brad-${(state.title || 'foto').trim().replace(/\W+/g, '-') || 'foto'}`;
+const fileBase = () => `brad-${(state.title || 'foto').trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'foto'}`;
 $('#btnJPG').onclick = async () => {
   toast('Se generează imaginea…' + emptyWarn(), 4000); await nextFrame();
   renderExport('exact').toBlob(b => { download(b, fileBase() + '.jpg'); toast('JPG salvat ✔'); }, 'image/jpeg', 0.92);
