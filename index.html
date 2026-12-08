@@ -25,6 +25,7 @@
   header label,.grp{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
   input[type=text],select{background:#1b0c0d;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font:inherit}
   input[type=text]{width:100px}
+  #title{width:150px}
   #msg{width:170px}
   button{background:#3a1a1d;border:1px solid #5a2a2f;color:var(--txt);border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer;white-space:nowrap}
   button:hover{background:#4a2226}
@@ -81,7 +82,7 @@
     header{gap:6px 8px;padding:6px 8px}
     header h1{display:none}
     button{padding:6px 9px}
-    input[type=text]{width:70px}#msg{width:120px}
+    input[type=text]{width:70px}#msg{width:120px}#title{width:110px}
     header select{max-width:140px;padding:5px 6px}
     .ed-main{flex-direction:column}
     .ed-side{width:auto;border-left:0;border-top:1px solid var(--line);flex-direction:row;justify-content:center;padding:8px}
@@ -93,7 +94,8 @@
 <body>
 <header>
   <h1>🎄 Bradul foto</h1>
-  <label>Titlu <input type="text" id="title" value="2026" maxlength="14"></label>
+  <label>Titlu <input type="text" id="title" value="2026" maxlength="60"></label>
+  <button id="btnTitleReset" title="Pune titlul înapoi sus, centrat">⟲ Titlu</button>
   <label>Mesaj <input type="text" id="msg" value="Crăciun fericit!" maxlength="48"></label>
   <span class="grp">Etaje <button class="sq" id="tierMinus" title="Scoate ultimul etaj">−</button><span id="tiers">5</span><button class="sq" id="tierPlus" title="Adaugă un etaj">+</button></span>
   <button id="btnRows" class="active" title="Arată/ascunde butoanele − / + de lângă fiecare rând">✎ Rânduri</button>
@@ -183,7 +185,8 @@ const FRAME_RATIO = (FW0 - 34) / (FH0 - 34);
 const state = {
   rows: [1, 2, 3, 4, 5],
   slots: [],                 // slots[r][c] – se păstrează și pozele din rânduri restrânse
-  title: '2026', message: 'Crăciun fericit!', frameStyle: 'pine'
+  title: '2026', message: 'Crăciun fericit!', frameStyle: 'pine',
+  titlePos: null              // {x, y} = centrul liniei de bază; null = poziția implicită
 };
 const getSlot = (r, c) => (state.slots[r] && state.slots[r][c]) || null;
 function setSlot(r, c, v) { (state.slots[r] = state.slots[r] || [])[c] = v; }
@@ -497,17 +500,6 @@ function drawFront(ctx) {
       ctx.restore();
     });
   });
-  const title = state.title || '';
-  if (title.trim()) {
-    ctx.save();
-    fitFont(ctx, title, 250, '"Abril Fatface", Georgia, "Times New Roman", serif', 960);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.shadowColor = 'rgba(80,0,0,.45)'; ctx.shadowBlur = 10 * ks; ctx.shadowOffsetY = 6 * ks;
-    ctx.fillStyle = '#f8caa0'; ctx.fillText(title, W / 2, 262);
-    ctx.restore();
-  }
-  const R = 74 * Math.max(0.75, Math.min(1.2, k));
-  drawStar(ctx, W / 2, L.top - R * 0.92, R);
   const msg = (state.message || '').trim();
   if (msg) {
     ctx.save();
@@ -519,9 +511,49 @@ function drawFront(ctx) {
   }
 }
 
+/* ---- Titlu (pe un singur rând, font adaptat la lungime, poziție mutabilă) ---- */
+const TITLE_FONT = '"Abril Fatface", Georgia, "Times New Roman", serif';
+const TITLE_MAXW = 960, TITLE_MAXFS = 250;
+let titleBox = null, titleDragging = false;
+function titleMetrics(ctx) {
+  const t = (state.title || '').trim();
+  if (!t) return null;
+  ctx.save(); fitFont(ctx, t, TITLE_MAXFS, TITLE_FONT, TITLE_MAXW);
+  const fs = parseFloat(ctx.font), w = ctx.measureText(t).width; ctx.restore();
+  const cap = fs * 0.72;                               // înălțimea cifrelor/majusculelor
+  const def = { x: W / 2, y: 172 + cap / 2 };          // implicit: centrat în banda de sus
+  let { x, y } = state.titlePos || def;
+  x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, x));
+  y = Math.max(cap + 10, Math.min(H - 10, y));
+  return { t, fs, w, cap, x, y };
+}
+function drawTop(ctx, exporting) {
+  const ks = scaleOf(ctx), m = titleMetrics(ctx);
+  titleBox = m && { x: m.x - m.w / 2, y: m.y - m.cap - m.fs * 0.08, w: m.w, h: m.cap + m.fs * 0.22 };
+  if (m) {
+    ctx.save();
+    ctx.font = `${m.fs}px ${TITLE_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(80,0,0,.45)'; ctx.shadowBlur = 10 * ks * m.fs / TITLE_MAXFS; ctx.shadowOffsetY = 6 * ks * m.fs / TITLE_MAXFS;
+    ctx.fillStyle = '#f8caa0'; ctx.fillText(m.t, m.x, m.y);
+    ctx.restore();
+    if (!exporting && (titleDragging || titleHover)) {
+      ctx.save(); ctx.setLineDash([10, 7]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,230,160,.9)';
+      ctx.strokeRect(titleBox.x - 10, titleBox.y - 8, titleBox.w + 20, titleBox.h + 16); ctx.restore();
+    }
+  }
+  const R = 74 * Math.max(0.75, Math.min(1.2, L.k));
+  drawStar(ctx, W / 2, L.top - R * 0.92, R);
+}
+function inTitle(x, y) {
+  const b = titleBox; if (!b) return false;
+  const pad = 14;
+  return x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad;
+}
+let titleHover = false;
+
 function drawFull(ctx, padX, exporting) {
   ctx.save(); ctx.translate(padX, 0);
-  drawBack(ctx, padX); drawInteriors(ctx, exporting); drawFront(ctx);
+  drawBack(ctx, padX); drawInteriors(ctx, exporting); drawFront(ctx); drawTop(ctx, exporting);
   ctx.restore();
 }
 
@@ -546,6 +578,8 @@ function render() {
     drawInteriors(ctx, false);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(frontCache, 0, 0);
+    ctx.setTransform(ds, 0, 0, ds, 0, 0);
+    drawTop(ctx, false);
   });
 }
 function invalidate() { backCache = frontCache = null; render(); }
@@ -679,15 +713,41 @@ function openMenu(f, x, y) {
 }
 function cancelMove() { moveFrom = -1; banner.classList.add('hidden'); render(); }
 
+const designPt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+let tdrag = null;
+// pe ecrane tactile, atingerea titlului nu mai derulează pagina, ca să poată fi tras cu degetul
+cv.addEventListener('touchstart', e => {
+  const t = e.touches[0], p = designPt(t);
+  if (e.touches.length === 1 && inTitle(p.x, p.y)) e.preventDefault();
+}, { passive: false });
 cv.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   closeMenu();
+  const p = designPt(e);
+  if (inTitle(p.x, p.y)) {
+    const m = titleMetrics(ctx);
+    tdrag = { id: e.pointerId, dx: m.x - p.x, dy: m.y - p.y, x0: e.clientX, y0: e.clientY, moved: false };
+    cv.setPointerCapture(e.pointerId); titleDragging = true; render();
+    return;
+  }
   const i = hit(e); if (i < 0) return;
   down = { i, x: e.clientX, y: e.clientY, moved: false, mouse: e.pointerType === 'mouse' };
   const f = L.frames[i];
   if (down.mouse && getSlot(f.r, f.c)) cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
+  if (tdrag && e.pointerId === tdrag.id) {
+    const p = designPt(e);
+    if (Math.hypot(e.clientX - tdrag.x0, e.clientY - tdrag.y0) > 3) tdrag.moved = true;
+    state.titlePos = { x: p.x + tdrag.dx, y: p.y + tdrag.dy };
+    const m = titleMetrics(ctx); state.titlePos = { x: m.x, y: m.y };   // rămâne în interiorul imaginii
+    render(); return;
+  }
+  if (e.pointerType === 'mouse' && !down) {
+    const p = designPt(e), th = inTitle(p.x, p.y);
+    if (th !== titleHover) { titleHover = th; render(); }
+    if (th) { cv.style.cursor = 'move'; if (hover !== -1) { hover = -1; render(); } return; }
+  }
   if (down && down.mouse) {
     const f = L.frames[down.i], s = getSlot(f.r, f.c);
     if (s) {
@@ -708,6 +768,10 @@ cv.addEventListener('pointermove', e => {
   }
 });
 cv.addEventListener('pointerup', e => {
+  if (tdrag && e.pointerId === tdrag.id) {
+    if (tdrag.moved) { justDragged = true; save(); }
+    tdrag = null; titleDragging = false; render(); return;
+  }
   if (!down) return;
   const d = down; down = null;
   if (d.moved) {
@@ -719,13 +783,14 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('click', e => {
   if (justDragged) { justDragged = false; return; }
+  { const p = designPt(e); if (inTitle(p.x, p.y)) return; }
   const i = hit(e); if (i < 0) return;
   const f = L.frames[i];
   if (moveFrom !== -1) { const a = moveFrom; cancelMove(); if (!sameFrame(f, a)) swap(a, f); return; }
   openMenu(f, e.clientX, e.clientY);
 });
-cv.addEventListener('pointercancel', () => { down = null; ghost.classList.add('hidden'); dropTarget = -1; render(); });
-cv.addEventListener('pointerleave', () => { if (hover !== -1 && !down) { hover = -1; render(); } });
+cv.addEventListener('pointercancel', () => { if (tdrag) { tdrag = null; titleDragging = false; save(); } down = null; ghost.classList.add('hidden'); dropTarget = -1; render(); });
+cv.addEventListener('pointerleave', () => { if ((hover !== -1 || titleHover) && !down && !tdrag) { hover = -1; titleHover = false; render(); } });
 
 document.addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target !== cv) closeMenu(); });
 menu.addEventListener('click', e => {
@@ -1031,7 +1096,7 @@ function save() {
   saveT = setTimeout(() => {
     if (!DB.db) return;
     DB.set('data', {
-      v: 2, title: state.title, message: state.message, frameStyle: state.frameStyle, rows: state.rows,
+      v: 2, title: state.title, titlePos: state.titlePos, message: state.message, frameStyle: state.frameStyle, rows: state.rows,
       slots: state.slots.map(row => (row || []).map(s => s ? { src: s.src, sel: s.sel, shape: s.shape } : null))
     }).catch(() => toast('Nu am putut salva local (spațiu insuficient).'));
   }, 400);
@@ -1045,6 +1110,7 @@ async function restore() {
     await DB.open();
     const d = await DB.get('data'); if (!d) return;
     if (typeof d.title === 'string') { state.title = d.title; $('#title').value = d.title; }
+    if (d.titlePos && isFinite(d.titlePos.x) && isFinite(d.titlePos.y)) state.titlePos = { x: +d.titlePos.x, y: +d.titlePos.y };
     if (typeof d.message === 'string') { state.message = d.message; $('#msg').value = d.message; }
     if (d.frameStyle === 'pine' || d.frameStyle === 'tinsel') { state.frameStyle = d.frameStyle; $('#frameStyle').value = d.frameStyle; }
     if (Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.slice(0, MAX_TIERS).map(n => Math.max(1, Math.min(MAX_PER_ROW, n | 0)));
@@ -1063,7 +1129,8 @@ async function restore() {
 }
 
 /* ================= Texte și stil ================= */
-$('#title').addEventListener('input', e => { state.title = e.target.value; frontCache = null; render(); save(); });
+$('#title').addEventListener('input', e => { state.title = e.target.value; render(); save(); });
+$('#btnTitleReset').onclick = () => { state.titlePos = null; render(); save(); };
 $('#msg').addEventListener('input', e => { state.message = e.target.value; frontCache = null; render(); save(); });
 $('#frameStyle').addEventListener('change', e => { state.frameStyle = e.target.value; invalidate(); save(); });
 $('#btnClear').onclick = () => {
