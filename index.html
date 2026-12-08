@@ -552,7 +552,7 @@ function drawFront(ctx) {
     [[xL + 2 * k, -1], [xR - 2 * k, 1]].forEach(([x, side]) => {
       const type = (n++) % 3;
       ctx.save(); ctx.translate(x, yb); ctx.scale(k, k);
-      if (state.frameStyle === 'natural') { if (type === 1 && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); }
+      if (state.frameStyle === 'natural') { if (type === 1 && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); else redBauble(ctx, 0, 4); }
       else if (type === 0) berries(ctx, 0, 0);
       else if (type === 1) cone(ctx, 0, 0, side * 0.5);
       else redBauble(ctx, 0, 4);
