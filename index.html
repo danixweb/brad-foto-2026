@@ -122,6 +122,9 @@
 <div id="menu" class="hidden">
   <button data-act="gallery">🖼️ Alege din galerie</button>
   <button data-act="camera">📷 Fă o poză cu camera</button>
+  <hr>
+  <button data-act="insert">➕ Inserez o ramă (în dreapta)</button>
+  <button data-act="remove">➖ Scot rama</button>
   <hr data-filled>
   <button data-act="recrop" data-filled>✂️ Redecupează</button>
   <button data-act="move" data-filled>↔️ Mută în altă ramă</button>
@@ -180,14 +183,20 @@ const $ = s => document.querySelector(s);
 /* ================= Stare și layout ================= */
 const W = 1000, H = 1720;
 const FW0 = 170, FH0 = 230, GAP0 = 10, RGAP0 = 12;   // ramă de bază (coordonate locale)
-const MAX_TIERS = 8, MAX_PER_ROW = 8;
+const MAX_TIERS = 8, MAX_PER_ROW = 8, MAX_FRAMES = 14, MIN_FW = 0.6, MAX_FW = 1.5;   // lățimea unui rând: max 8 rame standard
+let FW = FW0;   // lățimea locală a ramei desenate acum (rândurile cu rame inserate au rame mai înguste)
 const AREA_TOP = 300, AREA_BOT = H - 215;
 const pinOf = () => ({ natural: 22, natural2: 30, pine: 17 })[state.frameStyle] || 13;
 const isNatural = () => state.frameStyle === 'natural' || state.frameStyle === 'natural2';      // spațiul interior până la poză
 const FRAME_RATIO = (FW0 - 34) / (FH0 - 34);
+function frameRatio(slot) {
+  const f = slot && L.frames.find(f => f.r === slot.r && f.c === slot.c);
+  return f ? (f.w / L.k - 34) / (FH0 - 34) : FRAME_RATIO;
+}
 
 const state = {
   rows: [1, 2, 3, 4, 5],
+  rowW: [],                  // lățimea rândului în rame standard (lipsă = câte rame are)
   slots: [],                 // slots[r][c] – se păstrează și pozele din rânduri restrânse
   title: '2026', message: 'Crăciun fericit!', frameStyle: 'natural',
   titlePos: null              // {x, y} = centrul liniei de bază; null = poziția implicită
@@ -195,18 +204,21 @@ const state = {
 const getSlot = (r, c) => (state.slots[r] && state.slots[r][c]) || null;
 function setSlot(r, c, v) { (state.slots[r] = state.slots[r] || [])[c] = v; }
 
+const rowUnits = r => state.rowW[r] || state.rows[r];
+// lățimea (locală) a unei rame când n rame împart un rând lat de u rame standard
+const frameUnitW = (n, u) => (u * FW0 + (u - n) * GAP0) / n;
 let L = { k: 1, frames: [], top: AREA_TOP, bottom: AREA_BOT, rows: [] };
 function computeLayout() {
-  const rows = state.rows, R = rows.length, maxN = Math.max(...rows);
+  const rows = state.rows, R = rows.length, maxU = Math.max(...rows.map((n, r) => rowUnits(r)));
   const k = Math.min(1.3,
-    960 / (maxN * FW0 + (maxN - 1) * GAP0),
+    960 / (maxU * FW0 + (maxU - 1) * GAP0),
     (AREA_BOT - AREA_TOP) / (R * FH0 + (R - 1) * RGAP0));
   const fw = FW0 * k, fh = FH0 * k, gap = GAP0 * k, rg = RGAP0 * k, treeH = R * fh + (R - 1) * rg;
   const y0 = AREA_TOP + ((AREA_BOT - AREA_TOP) - treeH) * 0.35;
   const frames = [];
   rows.forEach((n, r) => {
-    const rw = n * fw + (n - 1) * gap, x0 = (W - rw) / 2, y = y0 + r * (fh + rg);
-    for (let c = 0; c < n; c++) frames.push({ x: x0 + c * (fw + gap), y, w: fw, h: fh, r, c });
+    const lw = frameUnitW(n, rowUnits(r)) * k, rw = n * lw + (n - 1) * gap, x0 = (W - rw) / 2, y = y0 + r * (fh + rg);
+    for (let c = 0; c < n; c++) frames.push({ x: x0 + c * (lw + gap), y, w: lw, h: fh, r, c });
   });
   L = { k, frames, top: y0, bottom: y0 + treeH, rows: rows.slice() };
 }
@@ -328,22 +340,22 @@ function drawInteriors(ctx, exporting) {
   const PIN = pinOf();
   L.frames.forEach((f, i) => {
     ctx.save(); ctx.translate(f.x, f.y); ctx.scale(L.k, L.k);
-    const ix = 8, iy = 8, iw = FW0 - 16, ih = FH0 - 16;
+    const FW = f.w / L.k, ix = 8, iy = 8, iw = FW - 16, ih = FH0 - 16;
     const g = ctx.createLinearGradient(0, iy, 0, iy + ih);
     g.addColorStop(0, '#36211a'); g.addColorStop(1, '#130806');
     ctx.fillStyle = g; ctx.fillRect(ix, iy, iw, ih);
     const s = getSlot(f.r, f.c);
     if (s && s.crop) {
       ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
-      drawContain(ctx, s.crop, s.shape, PIN, PIN, FW0 - 2 * PIN, FH0 - 2 * PIN);
+      drawContain(ctx, s.crop, s.shape, PIN, PIN, FW - 2 * PIN, FH0 - 2 * PIN);
       ctx.restore();
     } else if (!exporting) {
-      const cx = FW0 / 2, cy = FH0 / 2 - 8;
+      const cx = FW / 2, cy = FH0 / 2 - 8;
       ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5;
       ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(cx - 11, cy); ctx.lineTo(cx + 11, cy); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx, cy + 11); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Adaugă poză', cx, cy + 50);
+      ctx.fillText(FW < 130 ? 'Adaugă' : 'Adaugă poză', cx, cy + 50);
     }
     if (!exporting) {
       if (hover === i) { ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(ix, iy, iw, ih); }
@@ -361,9 +373,9 @@ const TGREENS = ['#1d6b2e', '#2f8a3c', '#145222', '#3fa04a', '#0f4019'];
 
 // --- Model „Beteală”
 function tinsel(ctx, rnd) {
-  const i0 = 6, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
-  ctx.lineWidth = 6; ctx.strokeStyle = '#7a0b10'; ctx.strokeRect(3, 3, FW0 - 6, FH0 - 6);
-  ctx.strokeStyle = '#0f4019'; ctx.strokeRect(9, 9, FW0 - 18, FH0 - 18);
+  const i0 = 6, x0 = i0, y0 = i0, x1 = FW - i0, y1 = FH0 - i0;
+  ctx.lineWidth = 6; ctx.strokeStyle = '#7a0b10'; ctx.strokeRect(3, 3, FW - 6, FH0 - 6);
+  ctx.strokeStyle = '#0f4019'; ctx.strokeRect(9, 9, FW - 18, FH0 - 18);
   const cols = REDS.concat(TGREENS), paths = cols.map(() => new Path2D());
   const sides = [[x0, y0, x1, y0, 0, 1], [x1, y0, x1, y1, -1, 0], [x1, y1, x0, y1, 0, -1], [x0, y1, x0, y0, 1, 0]];
   for (const [ax, ay, bx, by, nx, ny] of sides) {
@@ -379,10 +391,10 @@ function tinsel(ctx, rnd) {
   }
   ctx.lineWidth = 1.4; ctx.lineCap = 'round';
   paths.forEach((p, i) => { ctx.strokeStyle = cols[i]; ctx.stroke(p); });
-  const pts = [[i0, i0], [FW0 - i0, i0]];
+  const pts = [[i0, i0], [FW - i0, i0]];
   for (let k = 0; k < 4; k++) {
     const side = (rnd() * 4) | 0, t = 0.15 + rnd() * 0.7;
-    pts.push(side === 0 ? [FW0 * t, i0] : side === 1 ? [FW0 - i0, FH0 * t] : side === 2 ? [FW0 * t, FH0 - i0] : [i0, FH0 * t]);
+    pts.push(side === 0 ? [FW * t, i0] : side === 1 ? [FW - i0, FH0 * t] : side === 2 ? [FW * t, FH0 - i0] : [i0, FH0 * t]);
   }
   pts.forEach(([x, y]) => ball(ctx, x, y, 5.5, '#ffffff', '#d4d9de', '#646b73'));
 }
@@ -405,7 +417,7 @@ function gbranch(P, Fr, stems, x, y, len, a, rnd) {
   }
 }
 function pineFrame(ctx, rnd, opt = {}) {
-  const i0 = 8, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  const i0 = 8, x0 = i0, y0 = i0, x1 = FW - i0, y1 = FH0 - i0;
   // bandă de bază, ca să nu rămână goluri
   ctx.lineJoin = 'round';
   ctx.lineWidth = 20; ctx.strokeStyle = '#143a1a'; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
@@ -429,7 +441,7 @@ function pineFrame(ctx, rnd, opt = {}) {
   if (opt.noCones) return;
   // conuri: în colțuri și pe laturi
   const corners = [[x0 + 3, y0 + 3], [x1 - 3, y0 + 3], [x1 - 3, y1 - 3], [x0 + 3, y1 - 3]], c0 = (rnd() * 4) | 0;
-  const spots = [corners[c0], corners[(c0 + 2) % 4], [FW0 * (0.3 + rnd() * 0.4), rnd() < 0.5 ? y0 : y1]];
+  const spots = [corners[c0], corners[(c0 + 2) % 4], [FW * (0.3 + rnd() * 0.4), rnd() < 0.5 ? y0 : y1]];
   spots.forEach(([x, y]) => cone(ctx, x, y, rnd() * Math.PI * 2, 0.8 + rnd() * 0.2, true));
 }
 
@@ -456,7 +468,7 @@ function sprCone(ctx, x, y, size, rot, rnd) {
 }
 function naturalFrame(ctx, rnd) {
   // doar elemente din fotografii: crenguțe și conuri reale (fără nimic desenat)
-  const i0 = 9, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  const i0 = 9, x0 = i0, y0 = i0, x1 = FW - i0, y1 = FH0 - i0;
   // 2) crenguțe foto de-a lungul laturilor, cu capetele suprapuse la colțuri
   const side = (ax, ay, bx, by, n) => {
     const Ls = Math.hypot(bx - ax, by - ay), base = Math.atan2(by - ay, bx - ax);
@@ -471,12 +483,13 @@ function naturalFrame(ctx, rnd) {
     }
   };
   side(x0, y1, x0, y0, 4); side(x1, y0, x1, y1, 4);   // laturile
-  side(x1, y1, x0, y1, 3);                            // jos
-  side(x0, y0, x1, y0, 3);                            // sus
+  const nh = Math.max(2, Math.round(3 * FW / FW0));   // pe orizontală: după lățime, crenguțele nu se deformează
+  side(x1, y1, x0, y1, nh);                           // jos
+  side(x0, y0, x1, y0, nh);                           // sus
   // 3) creanga cu conuri, pe una dintre laturile orizontale
-  const top = rnd() < 0.6, yy = top ? y0 : y1, len = FW0 * (0.95 + rnd() * 0.2);
+  const top = rnd() < 0.6, yy = top ? y0 : y1, len = Math.min(FW, FW0 * 1.1) * (0.95 + rnd() * 0.2);
   const fromLeft = rnd() < 0.5, a = (fromLeft ? 0 : Math.PI) + (rnd() - 0.5) * 0.2;
-  const sx = FW0 / 2 - Math.cos(a) * len * 0.42;
+  const sx = FW / 2 - Math.cos(a) * len * 0.42;
   sprBranch(ctx, 'b2', sx, yy, len, a, top === fromLeft ? false : true);
   // 4) un con în plus într-un colț
   const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c = corners[(rnd() * 4) | 0];
@@ -485,7 +498,7 @@ function naturalFrame(ctx, rnd) {
 
 // --- Model „Crengi naturale bogate (foto)”: ramă groasă, două straturi de crenguțe pe fiecare latură
 function richFrame(ctx, rnd) {
-  const i0 = 12, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  const i0 = 12, x0 = i0, y0 = i0, x1 = FW - i0, y1 = FH0 - i0;
   // off > 0 = spre interiorul ramei, off < 0 = spre exterior
   const side = (ax, ay, bx, by, n, off, lf) => {
     const Ls = Math.hypot(bx - ax, by - ay), base = Math.atan2(by - ay, bx - ax);
@@ -503,16 +516,17 @@ function richFrame(ctx, rnd) {
     side(x0, y1, x0, y0, n, off, lf); side(x1, y0, x1, y1, n, off, lf);
     side(x1, y1, x0, y1, nh, off, lf); side(x0, y0, x1, y0, nh, off, lf);
   };
-  all(3, 2, -9, 1.8);     // stratul exterior: crenguțe mari, spre afară
-  all(5, 4, 3, 1.3);      // stratul interior: mai dese, spre poză
+  const hu = FW / FW0;
+  all(3, Math.max(1, Math.round(2 * hu)), -9, 1.8);     // stratul exterior: crenguțe mari, spre afară
+  all(5, Math.max(2, Math.round(4 * hu)), 3, 1.3);      // stratul interior: mai dese, spre poză
   // colțurile: câte o crenguță pe diagonală, ca să nu rămână tăiate
   [[x0, y0, -2.36], [x1, y0, -0.79], [x1, y1, 0.79], [x0, y1, 2.36]].forEach(([x, y, a]) =>
     sprBranch(ctx, 'b1', x - Math.cos(a) * 8, y - Math.sin(a) * 8, 46 + rnd() * 10, a + (rnd() - 0.5) * 0.4, rnd() < 0.5));
   // crengi cu conuri: sus și jos
   [[y0, true], [y1, false]].forEach(([yy, top]) => {
-    const len = FW0 * (0.95 + rnd() * 0.2), fromLeft = rnd() < 0.5;
+    const len = Math.min(FW, FW0 * 1.1) * (0.95 + rnd() * 0.2), fromLeft = rnd() < 0.5;
     const a = (fromLeft ? 0 : Math.PI) + (rnd() - 0.5) * 0.2;
-    sprBranch(ctx, 'b2', FW0 / 2 - Math.cos(a) * len * 0.42, yy, len, a, top !== fromLeft);
+    sprBranch(ctx, 'b2', FW / 2 - Math.cos(a) * len * 0.42, yy, len, a, top !== fromLeft);
   });
   // conuri în plus: în două colțuri opuse și pe o latură
   const corners = [[x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x1 - 2, y1 - 2], [x0 + 2, y1 - 2]], c0 = (rnd() * 4) | 0;
@@ -582,7 +596,7 @@ function fitFont(ctx, text, size, family, maxW) {
 
 function drawFront(ctx) {
   const ks = scaleOf(ctx), k = L.k;
-  const local = (f, fn) => { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); fn(); ctx.restore(); };
+  const local = (f, fn) => { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); FW = f.w / k; fn(); FW = FW0; ctx.restore(); };
   if (state.frameStyle === 'natural') L.frames.forEach(f => local(f, () => naturalFrame(ctx, rng32(900 + f.r * 97 + f.c * 13))));
   else if (state.frameStyle === 'natural2') L.frames.forEach(f => local(f, () => richFrame(ctx, rng32(1300 + f.r * 97 + f.c * 13))));
   else if (state.frameStyle === 'pine') L.frames.forEach(f => local(f, () => pineFrame(ctx, rng32(500 + f.r * 97 + f.c * 13))));
@@ -725,15 +739,18 @@ function buildRowControls() {
   L.rows.forEach((n, r) => {
     const f = rowFrames(r)[0], d = document.createElement('div');
     d.className = 'rowctl'; d.style.top = ((f.y + f.h / 2) / H * 100) + '%';
-    d.innerHTML = `<button data-r="${r}" data-d="1" title="Adaugă o ramă pe rândul ${r + 1}" ${n >= MAX_PER_ROW ? 'disabled' : ''}>+</button><span>${n}</span><button data-r="${r}" data-d="-1" title="Scoate o ramă de pe rândul ${r + 1}" ${n <= 1 ? 'disabled' : ''}>−</button>`;
+    d.innerHTML = `<button data-r="${r}" data-d="1" title="Adaugă o ramă pe rândul ${r + 1}" ${n >= MAX_FRAMES || rowUnits(r) >= MAX_PER_ROW ? 'disabled' : ''}>+</button><span>${n}</span><button data-r="${r}" data-d="-1" title="Scoate o ramă de pe rândul ${r + 1}" ${n <= 1 ? 'disabled' : ''}>−</button>`;
     rowCtl.appendChild(d);
   });
 }
 rowCtl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const r = +b.dataset.r, d = +b.dataset.d, n = state.rows[r] + d;
-  if (n < 1 || n > MAX_PER_ROW) return;
+  const r = +b.dataset.r, d = +b.dataset.d, n = state.rows[r] + d, u = rowUnits(r) + d;
+  if (n < 1 || n > MAX_FRAMES || u > MAX_PER_ROW) return;
   state.rows[r] = n;
+  state.rowW[r] = Math.max(1, u);
+  if (frameUnitW(n, state.rowW[r]) < MIN_FW * FW0) state.rowW[r] = rowUnits(r) - d;   // nu le îngusta prea tare
+  if (state.rowW[r] === n) state.rowW[r] = 0;
   if (d < 0 && getSlot(r, n)) toast('Poza din rama scoasă e păstrată și reapare când extinzi la loc rândul.');
   relayout(); save();
 });
@@ -741,14 +758,15 @@ $('#tierPlus').onclick = () => {
   if (state.rows.length >= MAX_TIERS) return;
   const r = state.rows.length;
   const kept = (state.slots[r] || []).reduce((m, s, c) => s ? c + 1 : m, 0);
-  state.rows.push(Math.min(MAX_PER_ROW, Math.max(state.rows[r - 1] + 1, kept)));
+  state.rows.push(Math.min(MAX_PER_ROW, Math.max(Math.round(rowUnits(r - 1)) + 1, kept)));
+  state.rowW[r] = 0;
   relayout(); save();
 };
 $('#tierMinus').onclick = () => {
   if (state.rows.length <= 1) return;
   const r = state.rows.length - 1;
   if ((state.slots[r] || []).some(Boolean)) toast('Pozele de pe etajul scos sunt păstrate și reapar când îl adaugi la loc.');
-  state.rows.pop(); relayout(); save();
+  state.rows.pop(); state.rowW.length = Math.min(state.rowW.length, state.rows.length); relayout(); save();
 };
 $('#btnRows').onclick = () => { showRowCtl = !showRowCtl; $('#btnRows').classList.toggle('active', showRowCtl); rowCtl.classList.toggle('hidden', !showRowCtl); };
 
@@ -799,6 +817,26 @@ function swap(a, b) {
   const t = getSlot(a.r, a.c); setSlot(a.r, a.c, getSlot(b.r, b.c)); setSlot(b.r, b.c, t);
   save(); updateCount(); render();
 }
+// Inserare / scoatere: rândul își păstrează lățimea, ramele se îngustează sau se lățesc în mod egal
+function insertFrame(t) {
+  const n = state.rows[t.r], u = rowUnits(t.r);
+  if (n >= MAX_FRAMES || frameUnitW(n + 1, u) < MIN_FW * FW0) { toast('Ramele ar ieși prea înguste. Adaugă mai bine un etaj (Etaje +).'); return; }
+  const row = state.slots[t.r] = state.slots[t.r] || [];
+  while (row.length < n) row.push(null);
+  row.splice(t.c + 1, 0, null);
+  state.rowW[t.r] = u; state.rows[t.r] = n + 1;
+  relayout(); save();
+}
+function removeFrame(t) {
+  const n = state.rows[t.r]; if (n <= 1) return;
+  if (getSlot(t.r, t.c) && !confirm('Rama are o poză. O scot împreună cu poza?')) return;
+  const row = state.slots[t.r] = state.slots[t.r] || [];
+  row.splice(t.c, 1);
+  let u = rowUnits(t.r);
+  while (u > 1 && frameUnitW(n - 1, u) > MAX_FW * FW0) u--;   // nu le lăți prea mult
+  state.rows[t.r] = n - 1; state.rowW[t.r] = u === n - 1 ? 0 : u;
+  relayout(); save();
+}
 function closeMenu() { menu.classList.add('hidden'); menuFrame = null; }
 function openMenu(f, x, y) {
   menuFrame = { r: f.r, c: f.c };
@@ -806,6 +844,9 @@ function openMenu(f, x, y) {
   menu.querySelectorAll('[data-filled]').forEach(el => el.classList.toggle('hidden', !filled));
   menu.querySelector('[data-act=gallery]').textContent = filled ? '🖼️ Altă poză din galerie' : '🖼️ Alege din galerie';
   menu.querySelector('[data-act=camera]').textContent = filled ? '📷 Poză nouă cu camera' : '📷 Fă o poză cu camera';
+  const n = state.rows[f.r], u = rowUnits(f.r);
+  menu.querySelector('[data-act=insert]').disabled = n >= MAX_FRAMES || frameUnitW(n + 1, u) < MIN_FW * FW0;
+  menu.querySelector('[data-act=remove]').disabled = n <= 1;
   menu.classList.remove('hidden');
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
   menu.style.left = Math.max(8, Math.min(x, innerWidth - mw - 8)) + 'px';
@@ -897,6 +938,8 @@ menu.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !menuFrame) return;
   const t = menuFrame; closeMenu();
   const s = getSlot(t.r, t.c), act = b.dataset.act;
+  if (act === 'insert') return insertFrame(t);
+  if (act === 'remove') return removeFrame(t);
   if (act === 'gallery') pickFile(t, false);
   else if (act === 'camera') openCamera(t);
   else if (!s) return;
@@ -995,8 +1038,9 @@ function openEditor(o) {
   lockIn.checked = false;
   if (!ed.sel) {
     const IW = ed.src.width, IH = ed.src.height;
-    let h = IH * 0.8, w = h * FRAME_RATIO;
-    if (w > IW * 0.8) { w = IW * 0.8; h = w / FRAME_RATIO; }
+    const fr = frameRatio(ed.slot);
+    let h = IH * 0.8, w = h * fr;
+    if (w > IW * 0.8) { w = IW * 0.8; h = w / fr; }
     ed.sel = { x: (IW - w) / 2, y: (IH - h) / 2, w, h };
   }
   setShapeUI();
@@ -1085,7 +1129,7 @@ function setRatio(rt) {
   ed.sel = clampSel({ x: cx - w / 2, y: cy - h / 2, w, h });
   ed.lock = true; ed.ratio = rt; lockIn.checked = true; drawEd();
 }
-$('#btnRatioFrame').onclick = () => setRatio(FRAME_RATIO);
+$('#btnRatioFrame').onclick = () => setRatio(frameRatio(ed.slot));
 $('#btnRatio1').onclick = () => setRatio(1);
 lockIn.onchange = () => { ed.lock = lockIn.checked; ed.ratio = ed.sel.w / ed.sel.h; };
 $('#btnAll').onclick = () => { ed.sel = { x: 0, y: 0, w: ed.src.width, h: ed.src.height }; ed.lock = false; lockIn.checked = false; sizeEd(true); };
@@ -1192,7 +1236,7 @@ const DB = {
 };
 function snapshot() {
   return {
-    v: 2, title: state.title, titlePos: state.titlePos, message: state.message, frameStyle: state.frameStyle, rows: state.rows.slice(),
+    v: 2, title: state.title, titlePos: state.titlePos, message: state.message, frameStyle: state.frameStyle, rows: state.rows.slice(), rowW: state.rows.map((n, r) => state.rowW[r] || 0),
     slots: state.slots.map(row => (row || []).map(s => s ? { src: s.src, sel: s.sel, shape: s.shape } : null))
   };
 }
@@ -1211,14 +1255,21 @@ async function restoreSlot(s) {
 // Aplică o configurație (din memoria browserului sau dintr-un fișier). full = înlocuiește tot ce e acum.
 async function applyData(d, full) {
     if (full) {
-      state.slots = []; state.titlePos = null; state.rows = [1, 2, 3, 4, 5];
+      state.slots = []; state.titlePos = null; state.rows = [1, 2, 3, 4, 5]; state.rowW = [];
       state.title = ''; state.message = ''; $('#title').value = ''; $('#msg').value = '';
     }
     if (typeof d.title === 'string') { state.title = d.title; $('#title').value = d.title; }
     if (d.titlePos && isFinite(d.titlePos.x) && isFinite(d.titlePos.y)) state.titlePos = { x: +d.titlePos.x, y: +d.titlePos.y };
     if (typeof d.message === 'string') { state.message = d.message; $('#msg').value = d.message; }
     if (['natural', 'natural2', 'pine', 'tinsel'].includes(d.frameStyle)) { state.frameStyle = d.frameStyle; $('#frameStyle').value = d.frameStyle; }
-    if (Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.slice(0, MAX_TIERS).map(n => Math.max(1, Math.min(MAX_PER_ROW, n | 0)));
+    if (Array.isArray(d.rows) && d.rows.length) {
+      state.rows = d.rows.slice(0, MAX_TIERS).map(n => Math.max(1, Math.min(MAX_FRAMES, n | 0)));
+      const rw = Array.isArray(d.rowW) ? d.rowW : [];
+      state.rowW = state.rows.map((n, r) => {
+        const u = Math.max(0, Math.min(MAX_PER_ROW, +rw[r] || 0));
+        return u && u !== n && frameUnitW(n, u) >= MIN_FW * FW0 * 0.99 && frameUnitW(n, u) <= MAX_FW * FW0 * 1.01 ? u : (n > MAX_PER_ROW ? MAX_PER_ROW : 0);
+      });
+    }
     computeLayout();
     let grid = [];
     if (d.v === 2) grid = d.slots || [];
