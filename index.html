@@ -99,7 +99,7 @@
   <label>Mesaj <input type="text" id="msg" value="Crăciun fericit!" maxlength="48"></label>
   <span class="grp">Etaje <button class="sq" id="tierMinus" title="Scoate ultimul etaj">−</button><span id="tiers">5</span><button class="sq" id="tierPlus" title="Adaugă un etaj">+</button></span>
   <button id="btnRows" class="active" title="Arată/ascunde butoanele − / + de lângă fiecare rând">✎ Rânduri</button>
-  <label>Ramă <select id="frameStyle"><option value="natural">Crengi naturale (foto)</option><option value="pine">Crengi de brad desenate</option><option value="tinsel">Beteală</option></select></label>
+  <label>Ramă <select id="frameStyle"><option value="natural">Crengi naturale (foto)</option><option value="natural2">Crengi naturale bogate (foto)</option><option value="pine">Crengi de brad desenate</option><option value="tinsel">Beteală</option></select></label>
   <span id="count"></span>
   <span class="spacer"></span>
   <button id="btnSnow" class="active" title="Ninsoare animată pe ecran (nu apare în fișierul salvat)">❄</button>
@@ -180,7 +180,8 @@ const W = 1000, H = 1720;
 const FW0 = 170, FH0 = 230, GAP0 = 10, RGAP0 = 12;   // ramă de bază (coordonate locale)
 const MAX_TIERS = 8, MAX_PER_ROW = 8;
 const AREA_TOP = 300, AREA_BOT = H - 215;
-const pinOf = () => ({ natural: 22, pine: 17 })[state.frameStyle] || 13;      // spațiul interior până la poză
+const pinOf = () => ({ natural: 22, natural2: 30, pine: 17 })[state.frameStyle] || 13;
+const isNatural = () => state.frameStyle === 'natural' || state.frameStyle === 'natural2';      // spațiul interior până la poză
 const FRAME_RATIO = (FW0 - 34) / (FH0 - 34);
 
 const state = {
@@ -233,7 +234,7 @@ function branch(P, stems, x, y, len, a, rnd, s = 1, depth = 0) {
 
 function drawBranches(ctx) {
   const rnd = rng32(42), P = GREENS.map(() => new Path2D()), stems = new Path2D(), k = L.k;
-  const nat = state.frameStyle === 'natural' && SPR.b1;
+  const nat = isNatural() && SPR.b1;
   const add = nat
     ? (x, y, len, a) => sprBranch(ctx, 'b1', x, y, len * 1.15, a, rnd() < 0.5)
     : (x, y, len, a) => branch(P, stems, x, y, len, a, rnd, Math.max(0.7, k));
@@ -480,6 +481,43 @@ function naturalFrame(ctx, rnd) {
   sprCone(ctx, c[0], c[1], 30 + rnd() * 6, (rnd() - 0.5) * 2.4, rnd);
 }
 
+// --- Model „Crengi naturale bogate (foto)”: ramă groasă, două straturi de crenguțe pe fiecare latură
+function richFrame(ctx, rnd) {
+  const i0 = 12, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
+  // off > 0 = spre interiorul ramei, off < 0 = spre exterior
+  const side = (ax, ay, bx, by, n, off, lf) => {
+    const Ls = Math.hypot(bx - ax, by - ay), base = Math.atan2(by - ay, bx - ax);
+    const nx = -(by - ay) / Ls, ny = (bx - ax) / Ls;
+    for (let k = 0; k < n; k++) {
+      const rev = (k + (rnd() < 0.5 ? 0 : 1)) % 2 === 1;
+      const len = (Ls / n) * lf * (1 + rnd() * 0.3);
+      const t = (k + 0.5) / n + (rnd() - 0.5) * 0.12, o = off + (rnd() - 0.5) * 4;
+      const cx = ax + (bx - ax) * t + nx * o, cy = ay + (by - ay) * t + ny * o;
+      const a = base + (rev ? Math.PI : 0) + (rnd() - 0.5) * 0.3;
+      sprBranch(ctx, 'b1', cx - Math.cos(a) * len / 2, cy - Math.sin(a) * len / 2, len, a, rnd() < 0.5);
+    }
+  };
+  const all = (n, nh, off, lf) => {
+    side(x0, y1, x0, y0, n, off, lf); side(x1, y0, x1, y1, n, off, lf);
+    side(x1, y1, x0, y1, nh, off, lf); side(x0, y0, x1, y0, nh, off, lf);
+  };
+  all(3, 2, -9, 1.8);     // stratul exterior: crenguțe mari, spre afară
+  all(5, 4, 3, 1.3);      // stratul interior: mai dese, spre poză
+  // colțurile: câte o crenguță pe diagonală, ca să nu rămână tăiate
+  [[x0, y0, -2.36], [x1, y0, -0.79], [x1, y1, 0.79], [x0, y1, 2.36]].forEach(([x, y, a]) =>
+    sprBranch(ctx, 'b1', x - Math.cos(a) * 8, y - Math.sin(a) * 8, 46 + rnd() * 10, a + (rnd() - 0.5) * 0.4, rnd() < 0.5));
+  // crengi cu conuri: sus și jos
+  [[y0, true], [y1, false]].forEach(([yy, top]) => {
+    const len = FW0 * (0.95 + rnd() * 0.2), fromLeft = rnd() < 0.5;
+    const a = (fromLeft ? 0 : Math.PI) + (rnd() - 0.5) * 0.2;
+    sprBranch(ctx, 'b2', FW0 / 2 - Math.cos(a) * len * 0.42, yy, len, a, top !== fromLeft);
+  });
+  // conuri în plus: în două colțuri opuse și pe o latură
+  const corners = [[x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x1 - 2, y1 - 2], [x0 + 2, y1 - 2]], c0 = (rnd() * 4) | 0;
+  [corners[c0], corners[(c0 + 2) % 4], [rnd() < 0.5 ? x0 : x1, FH0 * (0.4 + rnd() * 0.2)]]
+    .forEach(([x, y]) => sprCone(ctx, x, y, 32 + rnd() * 8, (rnd() - 0.5) * 2.4, rnd));
+}
+
 function ball(ctx, x, y, r, light, mid, dark) {
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   g.addColorStop(0, light); g.addColorStop(0.45, mid); g.addColorStop(1, dark);
@@ -544,6 +582,7 @@ function drawFront(ctx) {
   const ks = scaleOf(ctx), k = L.k;
   const local = (f, fn) => { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(k, k); fn(); ctx.restore(); };
   if (state.frameStyle === 'natural') L.frames.forEach(f => local(f, () => naturalFrame(ctx, rng32(900 + f.r * 97 + f.c * 13))));
+  else if (state.frameStyle === 'natural2') L.frames.forEach(f => local(f, () => richFrame(ctx, rng32(1300 + f.r * 97 + f.c * 13))));
   else if (state.frameStyle === 'pine') L.frames.forEach(f => local(f, () => pineFrame(ctx, rng32(500 + f.r * 97 + f.c * 13))));
   else L.frames.forEach(f => local(f, () => tinsel(ctx, rng32(100 + f.r * 97 + f.c * 13))));
   let n = 0;
@@ -552,7 +591,7 @@ function drawFront(ctx) {
     [[xL + 2 * k, -1], [xR - 2 * k, 1]].forEach(([x, side]) => {
       const type = (n++) % 3;
       ctx.save(); ctx.translate(x, yb); ctx.scale(k, k);
-      if (state.frameStyle === 'natural') { if (type === 1 && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); else redBauble(ctx, 0, 4); }
+      if (isNatural()) { if (type === 1 && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); else redBauble(ctx, 0, 4); }
       else if (type === 0) berries(ctx, 0, 0);
       else if (type === 1) cone(ctx, 0, 0, side * 0.5);
       else redBauble(ctx, 0, 4);
@@ -1171,7 +1210,7 @@ async function restore() {
     if (typeof d.title === 'string') { state.title = d.title; $('#title').value = d.title; }
     if (d.titlePos && isFinite(d.titlePos.x) && isFinite(d.titlePos.y)) state.titlePos = { x: +d.titlePos.x, y: +d.titlePos.y };
     if (typeof d.message === 'string') { state.message = d.message; $('#msg').value = d.message; }
-    if (['natural', 'pine', 'tinsel'].includes(d.frameStyle)) { state.frameStyle = d.frameStyle; $('#frameStyle').value = d.frameStyle; }
+    if (['natural', 'natural2', 'pine', 'tinsel'].includes(d.frameStyle)) { state.frameStyle = d.frameStyle; $('#frameStyle').value = d.frameStyle; }
     if (Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.slice(0, MAX_TIERS).map(n => Math.max(1, Math.min(MAX_PER_ROW, n | 0)));
     computeLayout();
     let grid = [];
@@ -1250,7 +1289,7 @@ $('#btnPDF').onclick = async () => {
 /* ================= Pornire ================= */
 computeLayout(); buildRowControls(); updateCount();
 layout();
-spritesReady.then(() => { if (state.frameStyle === 'natural') invalidate(); });
+spritesReady.then(() => { if (isNatural()) invalidate(); });
 requestAnimationFrame(snowLoop);
 restore();
 if (document.fonts) {
