@@ -452,8 +452,7 @@ function sprCone(ctx, x, y, size, rot, rnd) {
   ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
 }
 function naturalFrame(ctx, rnd) {
-  // 1) bază deasă de ace (fără zăpadă), ca să nu rămână goluri
-  pineFrame(ctx, rnd, { noFrost: true, noCones: true });
+  // doar elemente din fotografii: crenguțe și conuri reale (fără nimic desenat)
   const i0 = 9, x0 = i0, y0 = i0, x1 = FW0 - i0, y1 = FH0 - i0;
   // 2) crenguțe foto de-a lungul laturilor, cu capetele suprapuse la colțuri
   const side = (ax, ay, bx, by, n) => {
@@ -468,9 +467,9 @@ function naturalFrame(ctx, rnd) {
       sprBranch(ctx, 'b1', sx, sy, len, a, rnd() < 0.5);
     }
   };
-  side(x0, y1, x0, y0, 3); side(x1, y0, x1, y1, 3);   // laturile
-  side(x1, y1, x0, y1, 2);                            // jos
-  side(x0, y0, x1, y0, 2);                            // sus
+  side(x0, y1, x0, y0, 4); side(x1, y0, x1, y1, 4);   // laturile
+  side(x1, y1, x0, y1, 3);                            // jos
+  side(x0, y0, x1, y0, 3);                            // sus
   // 3) creanga cu conuri, pe una dintre laturile orizontale
   const top = rnd() < 0.6, yy = top ? y0 : y1, len = FW0 * (0.95 + rnd() * 0.2);
   const fromLeft = rnd() < 0.5, a = (fromLeft ? 0 : Math.PI) + (rnd() - 0.5) * 0.2;
@@ -553,8 +552,9 @@ function drawFront(ctx) {
     [[xL + 2 * k, -1], [xR - 2 * k, 1]].forEach(([x, side]) => {
       const type = (n++) % 3;
       ctx.save(); ctx.translate(x, yb); ctx.scale(k, k);
-      if (type === 0) berries(ctx, 0, 0);
-      else if (type === 1) { if (state.frameStyle === 'natural' && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); else cone(ctx, 0, 0, side * 0.5); }
+      if (state.frameStyle === 'natural') { if (type === 1 && SPR.c0) sprCone(ctx, 0, 2, 34, side * 0.5, rng32(n)); }
+      else if (type === 0) berries(ctx, 0, 0);
+      else if (type === 1) cone(ctx, 0, 0, side * 0.5);
       else redBauble(ctx, 0, 4);
       ctx.restore();
     });
