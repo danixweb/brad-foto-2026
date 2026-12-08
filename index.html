@@ -1308,7 +1308,8 @@ function makePDF(jpeg, iw, ih, pw, ph) {
   return bytes;
 }
 const emptyWarn = () => { const e = L.frames.filter(f => !getSlot(f.r, f.c)).length; return e ? ` (${e} rame goale)` : ''; };
-const fileBase = () => `brad-${(state.title || 'foto').trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'foto'}`;
+// nume de fișier sigur pe orice sistem: diacriticele devin litere simple (ă→a, ș→s, ț→t)
+const fileBase = () => `brad-${(state.title || 'foto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'foto'}`;
 $('#btnJPG').onclick = async () => {
   toast('Se generează imaginea…' + emptyWarn(), 4000); await nextFrame();
   renderExport('exact').toBlob(b => { download(b, fileBase() + '.jpg'); toast('JPG salvat ✔'); }, 'image/jpeg', 0.92);
