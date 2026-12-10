@@ -334,6 +334,18 @@ function drawContain(ctx, img, shape, x, y, w, h) {
     ctx.beginPath(); ctx.ellipse(dx + dw / 2, dy + dh / 2, dw / 2 - ctx.lineWidth / 2, dh / 2 - ctx.lineWidth / 2, 0, 0, Math.PI * 2); ctx.stroke();
   }
 }
+// Poza umple toată rama, fără benzi maro: zona decupată rămâne întreagă în mijloc,
+// iar spațiul rămas se completează din fotografia originală (din jurul decupajului).
+function drawFill(ctx, src, sel, ax, ay, aw, ah, ix, iy, iw, ih) {
+  const SW = src.width, SH = src.height;
+  let m = Math.min(aw / sel.w, ah / sel.h);              // decupajul încape întreg în zona vizibilă
+  m = Math.max(m, iw / SW, ih / SH);                      // dar fotografia trebuie să acopere toată rama
+  const sw = iw / m, sh = ih / m;
+  let sx = sel.x + sel.w / 2 - (ax + aw / 2 - ix) / m, sy = sel.y + sel.h / 2 - (ay + ah / 2 - iy) / m;
+  sx = Math.max(0, Math.min(SW - sw, sx)); sy = Math.max(0, Math.min(SH - sh, sy));   // nu ieșim din fotografie
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, sx, sy, sw, sh, ix, iy, iw, ih);
+}
 const sameFrame = (f, m) => !!m && m !== -1 && m.r === f.r && m.c === f.c;
 
 function drawInteriors(ctx, exporting) {
@@ -347,7 +359,8 @@ function drawInteriors(ctx, exporting) {
     const s = getSlot(f.r, f.c);
     if (s && s.crop) {
       ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
-      drawContain(ctx, s.crop, s.shape, PIN, PIN, FW - 2 * PIN, FH0 - 2 * PIN);
+      if (s.shape === 'ellipse' || !s.srcCanvas || !s.sel) drawContain(ctx, s.crop, s.shape, PIN, PIN, FW - 2 * PIN, FH0 - 2 * PIN);
+      else drawFill(ctx, s.srcCanvas, s.sel, PIN, PIN, FW - 2 * PIN, FH0 - 2 * PIN, ix, iy, iw, ih);
       ctx.restore();
     } else if (!exporting) {
       const cx = FW / 2, cy = FH0 / 2 - 8;
